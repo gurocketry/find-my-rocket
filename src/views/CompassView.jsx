@@ -66,7 +66,7 @@ export function CompassView() {
           : `Turn ${Math.round(Math.abs(turn))}° ${turn < 0 ? "left" : "right"}`}</div>
       </>}
       <button className="positions" onClick={() => open(true)} aria-label="Positions and compass">
-        {landing ? "Model landing" : target ? <FixLabel /> : "Set positions"}<ChevronRight />
+        {landing ? "Landing · " + model.source : target ? <FixLabel /> : "Set positions"}<ChevronRight />
       </button>
       {target && !userLocation && <small>Your position needed</small>}
     </div>

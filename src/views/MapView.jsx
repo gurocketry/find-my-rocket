@@ -67,7 +67,7 @@ export function MapView({ compact = false }) {
       const positions = [point, userLocation, estimate?.current, estimate?.landing].filter(Boolean).map(({ lat, lon }) => [lat, lon]);
       mapState.current.map.fitBounds(positions, { padding: [50, 50], maxZoom: 17 });
     }}><LocateFixed /></button>}
-    {!compact && (estimate || point) && <div className="map-fix">{estimate ? <>RocketPy · estimated landing<strong>{estimate.landing.lat.toFixed(5)}, {estimate.landing.lon.toFixed(5)}</strong></> :
+    {!compact && (estimate || point) && <div className="map-fix">{estimate ? <>{model.source} · estimated landing<strong>{estimate.landing.lat.toFixed(5)}, {estimate.landing.lon.toFixed(5)}</strong></> :
       <><FixLabel />{point && <strong>{point.lat.toFixed(6)}, {point.lon.toFixed(6)}</strong>}</>}</div>}
     <div ref={target} className="map" aria-label="Rocket tracking map" />
   </div>;

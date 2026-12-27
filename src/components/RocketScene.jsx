@@ -10,7 +10,9 @@ import { SVGRenderer } from "three/addons/renderers/SVGRenderer.js";
 
 function line(parent, points, color, linewidth = 1) {
   const geometry = new BufferGeometry().setFromPoints(points);
-  parent.add(new Line(geometry, new LineBasicMaterial({ color, linewidth })));
+  const stroke = new Line(geometry, new LineBasicMaterial({ color, linewidth }));
+  parent.add(stroke);
+  return stroke;
 }
 
 function vehicle(profile) {
@@ -68,30 +70,52 @@ function makeScene(host, profile) {
   const track = profile.samples.filter((_,i) => i%6 === 0).map(r => new Vector3(...r.slice(1,4)));
   const impact = new Vector3(...profile.samples.at(-1).slice(1,4));
   track.push(impact);
-  const extent = Math.max(10,...track.map(v => v.length()));
+  let extent = Math.max(10,...track.map(v => v.length()));
   const center = new Vector3();
   for (const axis of ["x","y","z"]) {
     const values = track.map(v => v[axis]);
     center[axis] = (Math.min(...values) + Math.max(...values))/2;
   }
-  const width = 2*Math.max(...track.map(p => Math.hypot(p.x-center.x,p.y-center.y)));
+  let width = 2*Math.max(...track.map(p => Math.hypot(p.x-center.x,p.y-center.y)));
   const grid = extent / 10;
   const ground = groundMap(host, impact, extent);
-  line(terrain,track,0x63dbce,2);
-  line(terrain,track.map(v => new Vector3(v.x,v.y,0)),0x536681);
-  for (const p of [new Vector3(), impact]) {
-    line(terrain,Array.from({length:33},(_,i) => p.clone().add(new Vector3(Math.cos(i*Math.PI/16), Math.sin(i*Math.PI/16),0).multiplyScalar(grid*.26))),p===impact?0xff9768:0xffffff,3);
+  const future = line(terrain,track,0x63dbce,2);
+  const past = line(terrain,track.map(v => new Vector3(v.x,v.y,0)),0x536681);
+  const ring = Array.from({length:33},(_,i) => new Vector3(Math.cos(i*Math.PI/16), Math.sin(i*Math.PI/16),0).multiplyScalar(grid*.26));
+  line(terrain,ring,0xffffff,3);
+  const marker = line(terrain,ring,0xff9768,3);
+  marker.position.copy(impact);
+  let active;
+  function revise(solution, history) {
+    active = solution;
+    const points = rows => rows.map(r => new Vector3(...r.slice(1,4)));
+    const path = points(solution.samples);
+    const trail = [new Vector3(),...points(history)];
+    for (const [stroke,vertices] of [[future,path],[past,trail]]) {
+      stroke.geometry.dispose();
+      stroke.geometry = new BufferGeometry().setFromPoints(vertices);
+    }
+    past.material.color.set(0xffcb44);
+    past.material.linewidth = 2;
+    impact.copy(path.at(-1));
+    marker.position.copy(impact);
+    for (const p of [...trail,...path]) {
+      width = Math.max(width,2*Math.hypot(p.x-center.x,p.y-center.y));
+      extent = Math.max(extent,2*Math.abs(p.z-center.z));
+    }
   }
   const drop = new Group();
   line(drop,[new Vector3(),new Vector3(0,0,-1)],0xffcb44);
   terrain.add(drop);
 
   let yaw = Math.atan2(impact.y,impact.x) + .36, pitch = .62;
-  function draw(row, close, landing) {
+  function draw(row, close, landing, solution, history) {
+    if (solution && solution !== active) revise(solution, history);
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     const [t,x,y,z,,qw,qx,qy,qz] = row;
-    const chute = profile.deploy != null && t >= profile.deploy;
+    const { deploy } = solution ?? profile;
+    const chute = deploy != null && t >= deploy;
     // RocketPy freezes the rigid body at parachute deployment. Illustrate the suspended vehicle.
     if (chute) rocket.quaternion.identity();
     else rocket.quaternion.set(qx,qy,qz,qw).normalize();
@@ -125,7 +149,7 @@ function makeScene(host, profile) {
   }};
 }
 
-export function RocketScene({ profile, row, landing }) {
+export function RocketScene({ profile, row, landing, solution, history }) {
   const host = useRef(null);
   const [close,setClose] = useState(false);
   const view = useRef(null);
@@ -136,12 +160,12 @@ export function RocketScene({ profile, row, landing }) {
     const observer = new ResizeObserver(() => scene.refresh());
     observer.observe(host.current);
     return () => { observer.disconnect(); scene.dispose(); };
-  },[profile]);
+  },[profile,!!solution]);
   useEffect(() => {
     const scene = view.current;
-    scene.refresh = () => scene.draw(row,close,landing);
+    scene.refresh = () => scene.draw(row,close,landing,solution,history);
     scene.refresh();
-  },[profile,row,close,landing]);
+  },[profile,row,close,landing,solution,history]);
   return <div className="scene" data-close={close}>
     <div className="orbit" ref={host} role="img" aria-label="3D RocketPy trajectory. Drag to orbit."
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX,e.clientY]; }}

@@ -1,40 +1,67 @@
-import { execFile } from "node:child_process";
-import { mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { promisify } from "node:util";
+import { spawn } from "node:child_process";
+import { createInterface } from "node:readline";
+import { randomUUID } from "node:crypto";
 
-// Only enabled by npm run dev:rocketpy. No paths or commands come from HTTP.
-export function rocketpyServer() {
-  let busy = false;
+// Keep the prepared environment and vehicle resident between telemetry updates.
+function worker(cwd) {
+  const child = spawn("uv", ["run", "scripts/simulate.py", "--latest", "--worker"],
+    { cwd, stdio:["pipe", "pipe", "inherit"] });
+  const lines = createInterface({ input:child.stdout })[Symbol.asyncIterator]();
+  const stop = () => child.kill();
+  child.on("error", stop);
+  child.stdin.on("error", stop);
   return {
-    name: "local-rocketpy",
-    apply: "serve",
+    id:randomUUID(), stop,
+    async read(state) {
+      const timer = setTimeout(stop, state ? 10000 : 120000);
+      try {
+        if (state) child.stdin.write(JSON.stringify(state) + "\n");
+        const { value } = await lines.next();
+        return JSON.parse(value);
+      } finally { clearTimeout(timer); }
+    },
+  };
+}
+
+export function rocketpyServer() {
+  let solver, busy = false;
+  return {
+    name:"local-rocketpy",
+    apply:"serve",
     configureServer(server) {
+      server.httpServer?.once("close", () => solver?.stop());
       server.middlewares.use("/api/rocketpy", async (req, res) => {
         const { host, origin } = req.headers;
-        const loopback = req.socket.remoteAddress === "127.0.0.1";
-        if (!loopback || !/^127\.0\.0\.1:\d+$/.test(host) || origin !== "http://" + host ||
-            req.method !== "POST" || req.headers["x-flight-model"] !== "latest") {
-          return res.writeHead(403).end();
-        }
+        const id = req.headers["x-flight-model"];
+        if (req.socket.remoteAddress !== "127.0.0.1" || !/^127\.0\.0\.1:\d+$/.test(host) ||
+            origin !== "http://" + host || req.method !== "POST" || !id) return res.writeHead(403).end();
         if (busy) return res.writeHead(409).end("Simulation already running.");
         busy = true;
-        let directory;
         try {
-          directory = await mkdtemp(join(tmpdir(), "find-my-rocket-"));
-          const output = join(directory, "flight.json");
-          await promisify(execFile)("uv", ["run", "scripts/simulate.py", "--latest", "--output", output],
-            { cwd:server.config.root, timeout:120000 });
-          const profile = await readFile(output);
-          res.writeHead(200, { "Content-Type":"application/json", "Cache-Control":"no-store" }).end(profile);
+          let state;
+          if (id === "latest") {
+            solver?.stop();
+            solver = worker(server.config.root);
+          } else {
+            if (id !== solver?.id) return res.writeHead(410).end("Reload Mission Control setup.");
+            let body = "";
+            for await (const chunk of req) {
+              body += chunk;
+              if (body.length > 512) return res.writeHead(413).end();
+            }
+            try { state = JSON.parse(body); } catch { return res.writeHead(400).end(); }
+            if (!Array.isArray(state) || state.length !== 7 || !state.every(Number.isFinite)) return res.writeHead(400).end();
+          }
+          const result = await solver.read(state);
+          if (!result) return res.writeHead(422).end("No solution");
+          res.writeHead(200, { "Content-Type":"application/json", "Cache-Control":"no-store", "x-flight-model":solver.id })
+            .end(JSON.stringify(result));
         } catch (error) {
+          solver?.stop();
+          solver = null;
           server.config.logger.error(error.message);
           res.writeHead(500).end("RocketPy failed. Check the terminal, uv and the latest Mission Control configuration.");
-        } finally {
-          busy = false;
-          if (directory) await rm(directory, { recursive:true, force:true });
-        }
+        } finally { busy = false; }
       });
     },
   };

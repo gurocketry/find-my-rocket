@@ -90,7 +90,41 @@ packet. **T+0** starts the clock immediately. These controls only affect the
 display. Use **Reset model** before changing profiles or following a new flight.
 The clock continues across tabs within the app and stops on page reload.
 
-Without GPS the app interpolates the nominal trajectory from the configured
+### Live re-simulation on the receiver laptop
+
+Run **Setup → Run latest Mission Control setup** in `npm run dev:rocketpy`
+and check for **Live RocketPy ready** before starting the clock. Connect the
+receiver and select its flight computer. Reloading the page restores only the
+nominal profile. Prepare the live setup again to reconnect the solver.
+
+The local server keeps one Python process with the prepared vehicle and
+weather. Once per second the browser sends the newest usable observation to
+that process. It skips intermediate packets while a solve is running. Each
+RocketPy Flight starts from the estimated state at that time and integrates
+to launch elevation. Flight shows the estimated history in yellow and
+the new forecast in turquoise. Recovery uses the same predicted touchdown.
+The solver never sends commands to the rocket.
+
+The estimator uses reception time since ignition, pad-relative barometric
+height and vertical speed, GPS altitude in metres above sea level and
+horizontal velocity from successive fixes. Verify those units on the receiver.
+Without GPS, lateral motion comes from the model. Without a fresh barometer
+reading, GPS supplies altitude and the estimator uses GPS differences or
+modelled vertical speed. Attitude and angular rates come from the nominal
+flight. The motor, parachute triggers, drag and wind remain configured values.
+A packet reporting descent cannot confirm that the parachute opened.
+Unexpected thrust, tumbling or a failed canopy can invalidate the prediction.
+
+The display ages the last forecast after three seconds without a fresh solve.
+Loss of telemetry leaves the last trajectory running. A landed packet stops
+updates. Treat touchdown as a search estimate, including at apogee. Use the
+last measured fix independently. Static builds and imported files use the
+nominal mode below.
+
+### Nominal playback and corrections
+
+
+Without a live worker or GPS the app interpolates the nominal trajectory from the configured
 launch site. Barometer estimates must be pad-relative in metres. A matching
 sample on the same leg within 10 seconds and 30 metres can adjust the model
 clock. A fresh GPS packet from the selected vehicle translates the remaining

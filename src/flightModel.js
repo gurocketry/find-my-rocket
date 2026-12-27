@@ -43,7 +43,7 @@ export function observeFlight(profile, run, packet, time) {
   if (!run || run.sender !== packet.sender || run.landed) return run;
   if (run.armed) {
     if (packet.stage !== 1) return run;
-    run = startFlight(profile, run.sender, time);
+    run = { ...startFlight(profile, run.sender, time), worker:run.worker };
   }
   const elapsed = time - run.start;
   if (packet.stage === 3 && !run.descending) {
@@ -64,12 +64,15 @@ export function observeFlight(profile, run, packet, time) {
   if ((packet.kind === "gps" || packet.kind === "flight") && (packet.lat || packet.lon)) {
     run = { ...run, anchor:{ lat:packet.lat, lon:packet.lon, at:packet.stage === 4 ? profile.samples.at(-1)[0] : elapsed + run.shift } };
   }
-  return packet.stage === 4 ? { ...run, landed:true } : run;
+  return packet.stage === 4 ? { ...run, landed:true, landedAt:elapsed, touchdown:(packet.lat || packet.lon) ? { lat:packet.lat, lon:packet.lon } : null } : run;
 }
 
 export function forecast(profile, run, elapsed) {
   const last = profile.samples.at(-1);
   const row = stateAt(profile, run.landed ? last[0] : elapsed + run.shift);
+  if (run.landed && run.touchdown) {
+    return { row, current:run.touchdown, landing:run.touchdown, remaining:0, path:[run.touchdown] };
+  }
   const origin = run.anchor ?? run.origin;
   const [,x,y] = run.anchor ? stateAt(profile, run.anchor.at) : [0,0,0];
   const position = r => offsetLocation(origin.lat, origin.lon, r[2] - y, r[1] - x);

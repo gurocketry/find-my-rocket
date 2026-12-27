@@ -23,7 +23,7 @@ export function ModelSettings() {
     try {
       const response = await fetch("/api/rocketpy", { method:"POST", headers:{ "x-flight-model":"latest" } });
       if (!response.ok) throw Error(await response.text());
-      replace(await response.json());
+      replace(await response.json(), response.headers.get("x-flight-model"));
     } catch (err) { setError(err.message); }
     finally { setBusy(false); }
   }
@@ -40,6 +40,7 @@ export function ModelSettings() {
   return <div className="data-card">
     <strong>{profile.name} · {profile.motor} {bundled && "· Example"}</strong>
     <p>{profile.site} · {profile.date.split("T")[0]}<br />{coordinates(profile)} · {profile.elevation} m ASL</p>
+    {model.worker && <p>Live RocketPy ready</p>}
     {!bundled && <div className="model-actions">
         {run ? <><span>Sender {run.sender ?? "legacy"}</span><button onClick={stop}>Reset model</button></> : <>
 
@@ -65,20 +66,21 @@ export function ModelView() {
   const { model } = useTracker();
   const { profile, estimate, run, duration } = model;
   const [elapsed, seek] = useState(model.bundled ? 8 : 0);
-  const sample = useMemo(() => forecast(profile, startFlight(profile, 1, 0), run ? 0 : elapsed), [profile, run, elapsed]);
-  const { row, current, landing, remaining } = estimate ?? sample;
+  const sample = useMemo(() => estimate ?? forecast(profile, startFlight(profile, 1, 0), run ? 0 : elapsed), [profile, run, elapsed, estimate]);
+  const { row, current, landing, remaining } = sample;
   const [t,,,alt,vz] = row;
+  const path = run?.solution ?? profile;
   const phase = !remaining ? "Touchdown" : !t ? "Pad" : t < profile.burn ? "Burn" :
-    t < profile.apogee ? "Coast" : profile.deploy != null && t >= profile.deploy ? "Parachute" : "Descent";
+    t < path.apogee ? "Coast" : path.deploy != null && t >= path.deploy ? "Parachute" : "Descent";
   return <section className="model-view">
-    <RocketScene profile={profile} row={row} landing={landing} />
+    <RocketScene profile={profile} solution={run?.solution} history={run?.history} row={row} landing={landing} />
     <div className="flight-readout">
       <span className="badge">{run?.armed ? "Waiting for burn" : run?.landed ? "Landed" : estimate ? "Estimate" : "Simulation"} · {phase}</span>
-      <div><strong>{Math.round(alt)}</strong> m AGL　{vz.toFixed(1)} m/s</div>
-      {run && <small>T+{t.toFixed(1)} s · {run.anchor ? "GPS corrected" : profile.name}{run.baro && " · Barometer synced"}</small>}
+      <div><strong>{Math.round(alt)}</strong> m AGL　{!run?.landed && vz.toFixed(1) + " m/s"}</div>
+      {run && <small>T+{(run.landedAt ?? t).toFixed(1)} s · {model.source}{!run.landed && run.worker && !run.fix ? " · No GPS" : !run.landed && run.fix && " · GPS " + Math.max(0, Math.floor(model.elapsed-run.fix.t)) + " s ago"}</small>}
     </div>
     <details className="landing">
-      <summary>Landing in {Math.ceil(remaining)} s</summary>
+      <summary>{remaining ? "Landing in " + Math.ceil(remaining) + " s" : "Landing position"}</summary>
       <div>Landing　{coordinates(landing)}</div>
       <div>Current　{coordinates(current)}</div>
       <small>{profile.name} · {profile.site}</small>
