@@ -193,18 +193,8 @@ th,td { padding:6px }
 .old-fix { color:#ffb970 }
 
 /* Compass works with only two positions. */
-.finder {
-  display:grid; grid-template-columns:1fr 1fr; align-items:center; justify-items:center;
-  width:min(100%,1160px); margin:auto; padding:16px; overflow:auto; gap:24px;
-}
-.instrument { width:100%; display:grid; justify-items:center; gap:10px }
-.dial { width:min(100%,60dvh); max-width:490px }
-.reference { color:var(--muted); font-size:14px }
-.direction { color:var(--accent); font-size:20px; font-weight:550 }
 .fixes { width:min(100%,460px) }
-.range,.position-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px }
-.range { color:var(--muted); font-size:14px; margin-bottom:16px }
-.range strong { display:block; font-size:clamp(25px,4vw,40px); letter-spacing:-.04em; color:var(--ink); font-weight:550 }
+.position-actions { display:grid; grid-template-columns:1fr 1fr; gap:8px }
 .fixes button.position { border-top:1px solid var(--line); width:100%; padding:16px 4px; gap:14px; text-align:left; font-size:13px }
 .position span { flex:1 }
 .position strong { display:block; font-weight:500; color:var(--ink); font-size:16px; margin-top:3px }
@@ -221,10 +211,8 @@ th,td { padding:6px }
   .controls button { min-height:42px; min-width:42px; padding:0 6px }
   .pad { grid-template-columns:1fr; padding:0 12px 20px; gap:0 }
   .pad .data-card { padding:12px }
-  .finder { gap:12px; padding:10px 14px }
-  .instrument { gap:4px }
   .fixes button.position { padding:10px 4px; gap:8px }
-  .position-actions,.range { margin:6px 0 }
+  .position-actions { margin:6px 0 }
   .transport { gap:4px; padding:0 6px; height:44px }
   .transport button { padding:0 6px; min-height:42px }
   .flight-name { display:none }
@@ -233,8 +221,6 @@ th,td { padding:6px }
   .console { flex-direction:column }
   .console nav { order:2; flex-direction:row; border:0; border-top:1px solid var(--line); padding:2px; gap:0 }
   .console nav button { flex:1; min-height:58px; padding:0; gap:3px; font-size:12px }
-  .finder { grid-template-columns:100%; gap:clamp(6px,2dvh,24px) }
-  .dial { width:min(84vw,calc(100dvh - 465px)); min-width:136px }
   .tracking { display:block }
   .tracking .geo { display:none }
   .tracking .reading strong { font-size:clamp(36px,6dvh,65px) }
@@ -243,47 +229,24 @@ th,td { padding:6px }
   .controls:has(select[aria-label="Telemetry source"]) .phase { display:none }
   .position-actions button { font-size:12px; gap:4px }
   .position strong { font-size:14px }
-  .range strong { font-size:24px }
   .console nav button { min-height:50px }
 }
 @media(max-height:500px) and (orientation:landscape) {
   .console nav button { min-height:52px; width:65px; gap:2px; font-size:11px }
-  .finder { padding:4px 12px }
-  .dial { width:55dvh }
   .tracking .reading strong { font-size:18px }
   .tracking .reading span { display:none }
 }
 
 /* Recovery uses the independent compass even when the base map has no tiles. */
-.recovery-view,.model-view { display:flex; flex-direction:column; flex:1; min-height:0 }
-.recovery-options,.model-actions,.import { display:flex; gap:8px; align-items:center; padding:6px 12px }
-.recovery-body { display:grid; flex:1; min-height:0; grid-template-columns:1fr }
-.recovery-view[data-view=Both] .recovery-body { grid-template-columns:minmax(0,1.4fr) minmax(345px,1fr) }
-.recovery-view[data-view=Both] .finder { grid-template-columns:100%; gap:8px; padding:6px 14px }
-.recovery-view[data-view=Both] .dial { width:clamp(140px,calc(100dvh - 480px),370px) }
-.recovery-view[data-view=Both] .position { padding:9px 4px }
-.recovery-view[data-view=Both] .range strong { font-size:28px }
+.model-view { display:flex; flex-direction:column; flex:1; min-height:0 }
+.model-actions,.import { display:flex; gap:8px; align-items:center; padding:6px 12px }
 .position:disabled { opacity:1; color:var(--accent); cursor:default }
 .import { position:relative; color:var(--accent); width:fit-content; padding-left:0; cursor:pointer }
 .import input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
 .import:focus-within { outline:2px solid var(--accent) }
 .orbit { position:absolute; inset:0; touch-action:none; cursor:grab }
 .orbit:active { cursor:grabbing }
-@media(max-width:740px), (orientation:portrait) {
-  .recovery-view[data-view=Both] .recovery-body { grid-template-columns:100%; grid-template-rows:minmax(155px,1fr) auto; overflow:auto }
-  .recovery-view[data-view=Both] .finder { grid-template-columns:minmax(105px,35%) 1fr; width:100%; align-items:center; padding:8px }
-  .recovery-view[data-view=Both] .dial { width:100%; min-width:0 }
-  .recovery-view[data-view=Both] :is(.direction,.reference) { font-size:12px; text-align:center }
-  .recovery-view[data-view=Both] .position { padding:5px 0; font-size:12px }
-  .recovery-view[data-view=Both] .position strong { font-size:13px }
-  .recovery-view[data-view=Both] .position svg:first-child { display:none }
-  .recovery-view[data-view=Both] .range strong { font-size:18px }
-  .recovery-view[data-view=Both] .position-actions button { font-size:12px; padding:0 2px }
-  .recovery-view[data-view=Both] .position-actions svg { display:none }
-}
 summary { cursor:pointer; padding:10px 0 }
-.recovery-options { justify-content:space-between }
-.recovery-options select { padding:0; max-width:48% }
 .model-actions { flex-wrap:wrap; padding:8px 0 }
 .model-view { position:relative; background:#0d141f }
 .scene { position:relative; flex:1; overflow:hidden; background:radial-gradient(ellipse at 50% 60%,#324855,transparent 76%) }
@@ -303,3 +266,28 @@ summary { cursor:pointer; padding:10px 0 }
 .landing summary { font-weight:600 }
 .model-view:has(.transport) .landing { bottom:78px }
 .model-view .transport { background:#101720; height:52px }
+.recovery-view { flex:1; min-height:0; display:grid; grid-template-columns:1fr minmax(330px,34%); grid-template-rows:100% }
+.console:has(.recovery-view[data-focus]) nav { display:none }
+.recovery-view[data-focus] { grid-template-columns:100% }
+.bearing { position:relative; container-type:size }
+.recovery-view .expand { position:absolute; top:10px; right:10px; z-index:810; width:44px; height:44px; background:#111821e8; border-radius:50%; color:white }
+.bearing .expand { background:transparent; color:var(--muted) }
+.finder { height:100%; display:flex; align-items:center; justify-content:center; flex-direction:column; text-align:center; gap:16px }
+.dial { display:block; width:min(90cqw,60cqh,540px) }
+.reference,.guidance small { color:var(--muted); font-size:14px }
+.guidance strong { display:block; font-size:clamp(26px,7cqw,48px); letter-spacing:-.04em }
+.guidance strong span { font-size:.65em; font-weight:450 }
+.direction { color:var(--accent); font-size:16px }
+.guidance .positions { display:flex; min-height:44px; margin:auto; padding:0; color:var(--ink); font-size:16px }
+.positions svg { color:var(--accent); width:18px }
+@media (orientation:portrait) {
+  .recovery-view:not([data-focus]) { grid-template-columns:100%; grid-template-rows:1fr clamp(156px,24dvh,225px) }
+}
+@container (aspect-ratio > 1.15) {
+  .finder { flex-direction:row; text-align:left; justify-content:start; gap:4cqw; padding:0 3cqw }
+  .dial { width:min(40cqw,90cqh) }
+  .guidance .positions { margin:0; font-size:14px }
+  .guidance strong { font-size:clamp(19px,5.6cqw,40px) }
+  .guidance strong span { display:block; font-size:.8em }
+  .direction,.reference { font-size:13px }
+}

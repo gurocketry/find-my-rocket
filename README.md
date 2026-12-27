@@ -26,7 +26,7 @@ Use the bottom navigation on phones or the side rail on laptops.
 - **Flight** opens the 3D RocketPy trajectory over OpenStreetMap. Expand the landing time for coordinates.
 - **Graphs** starts in Tracking with altitude and vertical velocity. Wide screens also show the map. Pick a graph layout from the top left.
 - **Setup** groups receiver settings, RocketPy profiles, the last rocket fix and device reports.
-- **Recovery** combines the map and compass. Choose **Compass** for tile-free navigation or **Map** for the full track. Tap either position to enter coordinates. The dial stays north-up unless the phone reports an absolute heading.
+- **Recovery** combines the map and compass. Expand either pane to fill the screen. Tap the position row beside the dial to set coordinates, enable sensors or choose a target. The dial stays north-up unless the phone reports an absolute heading.
 
 ### Flight layouts
 

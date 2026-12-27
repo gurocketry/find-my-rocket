@@ -1,5 +1,5 @@
 import { FixLabel } from "./CompassView.jsx";
-import { Scan } from "lucide-react";
+import { LocateFixed } from "lucide-react";
 import { useEffect, useRef } from "react";
 import { addTiles } from "../groundMap.js";
 import L from "leaflet";
@@ -8,14 +8,14 @@ import { useTracker } from "../tracker/TrackerContext.jsx";
 const centre = [55.8708, -4.2898];
 const icon = (className, html, size) => L.divIcon({ className, html, iconSize: [size, size], iconAnchor: [size / 2, size / 2] });
 
-export function MapView() {
+export function MapView({ compact = false }) {
   const target = useRef(null);
   const mapState = useRef(null);
   const { model, target: point, trackPoints, prediction, groundStations, userLocation } = useTracker();
   const estimate = model.estimate;
   useEffect(() => {
     const map = L.map(target.current, { zoomControl: false }).setView(centre, 14);
-    L.control.zoom({ position: "bottomright" }).addTo(map);
+    map.attributionControl.setPrefix(false);
     addTiles(map);
     mapState.current = { map, rocket: L.marker(centre, { icon: icon("rocket-marker", "<span>▲</span>", 36), zIndexOffset: 1000 }), user: L.marker(centre, { icon: icon("user-marker", "<span></span>", 22) }), accuracy: L.circle(centre, { radius: 1, color: "#276c43", fillOpacity: .12, weight: 1 }), flown: L.polyline([], { color: "#65dfd4", weight: 4 }).addTo(map), predicted: L.polyline([], { color: "#d8a900", weight: 3, dashArray: "8 10" }).addTo(map), grounds: new Map(), centered: false };
     const state = mapState.current;
@@ -63,12 +63,12 @@ export function MapView() {
     }
   }, [estimate, model.run]);
   return <div className="map-view">
-    <button className="locate" title="Fit positions" aria-label="Fit positions" disabled={!point && !userLocation && !estimate} onClick={() => {
+    {(point || userLocation || estimate) && <button className="locate" title="Fit positions" aria-label="Fit positions" onClick={() => {
       const positions = [point, userLocation, estimate?.current, estimate?.landing].filter(Boolean).map(({ lat, lon }) => [lat, lon]);
       mapState.current.map.fitBounds(positions, { padding: [50, 50], maxZoom: 17 });
-    }}><Scan /></button>
-    <div className="map-fix">{estimate ? <>RocketPy · estimated landing<strong>{estimate.landing.lat.toFixed(5)}, {estimate.landing.lon.toFixed(5)}</strong></> :
-      <><FixLabel />{point && <strong>{point.lat.toFixed(6)}, {point.lon.toFixed(6)}</strong>}</>}</div>
+    }}><LocateFixed /></button>}
+    {!compact && (estimate || point) && <div className="map-fix">{estimate ? <>RocketPy · estimated landing<strong>{estimate.landing.lat.toFixed(5)}, {estimate.landing.lon.toFixed(5)}</strong></> :
+      <><FixLabel />{point && <strong>{point.lat.toFixed(6)}, {point.lon.toFixed(6)}</strong>}</>}</div>}
     <div ref={target} className="map" aria-label="Rocket tracking map" />
   </div>;
 }

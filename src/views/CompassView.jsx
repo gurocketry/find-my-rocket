@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
-import { Compass, Crosshair, LocateFixed, Pencil, Rocket } from "lucide-react";
+import { Panel } from "../components/Panel.jsx";
+import { ChevronRight, Compass, Crosshair, LocateFixed, Pencil, Rocket } from "lucide-react";
 import { ManualLocationDialog } from "../components/ManualLocationDialog.jsx";
 import { useTracker } from "../tracker/TrackerContext.jsx";
 import { cardinal, formatDistance } from "../tracker/formatters.js";
@@ -40,7 +41,12 @@ export function FixLabel() {
   </span>;
 }
 
-export function CompassView({ landing }) {
+export function CompassView() {
+  const { model } = useTracker();
+  const [settings, open] = useState(false);
+  const [predicted, select] = useState(false);
+  useEffect(() => { select(false); }, [model.run?.start]);
+  const landing = predicted ? model.estimate?.landing : null;
   const { target: measured, userLocation, heading, locating, compassEnabled, useDeviceLocation, enableCompass, status, setManualTarget } = useTracker();
   const [edit, setEdit] = useState(null);
   const target = landing ?? measured;
@@ -50,33 +56,43 @@ export function CompassView({ landing }) {
   const error = /compass|location unavailable|location is not available/i.test(status.detail);
   return <section className="finder">
     <div className="instrument">
-      <div className="reference">{relative ? "Heading " + degrees(heading) : "North up"}</div>
       <Dial heading={heading} turn={turn} />
-      <div className="direction">{turn == null ? distance < 1 ? "At target" : "Waiting for positions"
-        : !relative ? "Align N with north" : Math.abs(turn) < 5 ? "Straight ahead"
-        : `Turn ${Math.round(Math.abs(turn))}° ${turn < 0 ? "left" : "right"}`}</div>
     </div>
-    <div className="fixes">
-      <div className="range">
-        <div>Distance<strong>{formatDistance(distance ?? null)}</strong></div>
-        <div>Bearing<strong>{bearing == null ? "—" : degrees(bearing) + " " + cardinal(bearing)}</strong></div>
-      </div>
-      <button className="position" disabled={!!landing} onClick={() => setEdit("rocket")}>
-        <Rocket /><span>{landing ? "Estimated landing · RocketPy" : <FixLabel />}<strong>{target ? coordinates(target) : "Enter rocket coordinates"}</strong></span>{!landing && <Pencil />}
+    <div className="guidance">
+      <div className="reference">{relative ? "Heading " + degrees(heading) : "North up"}</div>
+      {distance != null && <>
+        <strong>{formatDistance(distance)}{bearing != null && <span> {degrees(bearing)} {cardinal(bearing)}</span>}</strong>
+        <div className="direction">{turn == null ? "At target" : !relative ? "Align N with north" : Math.abs(turn) < 5 ? "Straight ahead"
+          : `Turn ${Math.round(Math.abs(turn))}° ${turn < 0 ? "left" : "right"}`}</div>
+      </>}
+      <button className="positions" onClick={() => open(true)} aria-label="Positions and compass">
+        {landing ? "Model landing" : target ? <FixLabel /> : "Set positions"}<ChevronRight />
       </button>
-      {target?.manual && <button onClick={() => setManualTarget(null)}>Clear manual target</button>}
-      <button className="position" onClick={() => setEdit("user")}>
-        <Crosshair /><span>Your position {accuracy != null ? "±" + Math.round(accuracy) + " m" : userLocation ? "· Manual" : ""}
-          <strong>{userLocation ? coordinates(userLocation) : "Enter your coordinates"}</strong></span><Pencil />
-      </button>
-      <div className="position-actions">
-        <button className={userLocation ? "" : "primary"} disabled={locating || userLocation?.source === "gps"} onClick={useDeviceLocation}>
-          <LocateFixed />{locating ? "Locating…" : userLocation?.source === "gps" ? "GPS on" : "Use GPS"}
+      {target && !userLocation && <small>Your position needed</small>}
+    </div>
+    {settings && <Panel title="Positions and compass" close={() => open(false)}>
+      <div className="fixes">
+        {model.estimate && <select aria-label="Compass target" value={landing ? "model" : "fix"}
+          onChange={e => select(e.target.value === "model")}>
+          <option value="fix">Rocket fix</option><option value="model">Model landing</option>
+        </select>}
+        <button className="position" disabled={!!landing} onClick={() => setEdit("rocket")}>
+          <Rocket /><span>{landing ? "Estimated landing · RocketPy" : <FixLabel />}<strong>{target ? coordinates(target) : "Enter rocket coordinates"}</strong></span>{!landing && <Pencil />}
         </button>
-        <button disabled={compassEnabled} onClick={enableCompass}><Compass />{relative ? "Compass on" : compassEnabled ? "North up" : "Enable compass"}</button>
+        {target?.manual && <button onClick={() => setManualTarget(null)}>Clear manual target</button>}
+        <button className="position" onClick={() => setEdit("user")}>
+          <Crosshair /><span>Your position {accuracy != null ? "±" + Math.round(accuracy) + " m" : userLocation ? "· Manual" : ""}
+            <strong>{userLocation ? coordinates(userLocation) : "Enter your coordinates"}</strong></span><Pencil />
+        </button>
+        {window.isSecureContext ? <div className="position-actions">
+          <button className={userLocation ? "" : "primary"} disabled={locating || userLocation?.source === "gps"} onClick={useDeviceLocation}>
+            <LocateFixed />{locating ? "Locating…" : userLocation?.source === "gps" ? "GPS on" : "Use GPS"}
+          </button>
+          <button disabled={compassEnabled} onClick={enableCompass}><Compass />{relative ? "Compass on" : compassEnabled ? "North up" : "Enable compass"}</button>
+        </div> : <small>GPS and device heading need HTTPS. Enter coordinates to navigate north-up.</small>}
+        {window.isSecureContext && error && <small role="status">{status.detail}</small>}
+        {edit && <ManualLocationDialog open rocket={edit === "rocket"} onClose={() => setEdit(null)} />}
       </div>
-      {error && <small role="status">{status.detail}</small>}
-      {edit && <ManualLocationDialog open rocket={edit === "rocket"} onClose={() => setEdit(null)} />}
-    </div>
+    </Panel>}
   </section>;
 }
