@@ -23,9 +23,9 @@ modules remain framework-independent and retain their Node test coverage.
 
 Use the bottom navigation on phones or the side rail on laptops.
 
-- **Pad** shows receiver settings, your position, the last rocket fix and device reports.
-- **Flight** starts in Tracking with altitude and vertical velocity. Wide screens also show the map. Pick a graph layout from the top left.
-- **3D** shows the RocketPy trajectory, modelled rocket and estimated landing.
+- **Flight** opens the 3D RocketPy trajectory over OpenStreetMap. Expand the landing time for coordinates.
+- **Graphs** starts in Tracking with altitude and vertical velocity. Wide screens also show the map. Pick a graph layout from the top left.
+- **Setup** groups receiver settings, RocketPy profiles, the last rocket fix and device reports.
 - **Recovery** combines the map and compass. Choose **Compass** for tile-free navigation or **Map** for the full track. Tap either position to enter coordinates. The dial stays north-up unless the phone reports an absolute heading.
 
 ### Flight layouts
@@ -42,7 +42,7 @@ focus mode to hide navigation. Hover or drag across a plot to read all traces
 at the same time. Pausing live graphs holds a snapshot while logging and map
 updates continue. Changing sender or preset resumes the graphs.
 
-With the receiver disconnected and no current data, choose **Replay Astra** in Flight to review the first minute of
+With the receiver disconnected and no current data, choose **Replay Astra** in Graphs to review the first minute of
 the Astra recording. Play or scrub it to try the displays. Connect a receiver
 or choose **Exit replay** to stay in live mode. The replay never enters the
 recovery map, device statuses or saved log. Regenerate the 10 Hz preview with
@@ -54,9 +54,7 @@ LAN IP requires HTTPS.
 
 ## RocketPy
 
-The example is a synthetic single-stage flight. Open **3D → Preview** to scrub
-through it without feeding the recovery compass. Drag the scene to orbit, use
-**Rocket** for a close-up or **Map** for the ground track.
+The synthetic example is placed near Balmaha for illustration. Use the timeline in **Flight** to play or scrub without feeding the recovery compass. Drag to orbit and tap the cube to inspect the rocket. The ground is a flat map at launch elevation. Map tiles are requested from OpenStreetMap for the displayed area.
 
 ### Prepare a flight
 
@@ -66,18 +64,18 @@ sibling checkout. Install uv with Python 3.12 available and run one of these
 commands from this repository.
 
 - `npm run dev:rocketpy` enables a loopback-only development server. Open its
-  127.0.0.1 URL and choose **Pad → Run latest Mission Control setup**. This runs
+  127.0.0.1 URL and choose **Setup → Run latest Mission Control setup**. This runs
   one new simulation from the inputs prepared by Mission Control under
   `simulations/.runs/latest/config`. The first run needs network access for
   Python dependencies.
 - `npm run simulate -- --latest` writes the same result to
   `rocketpy-flight.json`. Omit `--latest` to use `simulations/config`. Use
   `--simulations PATH` for another checkout. Transfer the file to a field device
-  and select **Pad → Import RocketPy flight** in the production PWA. The profile
+  and select **Setup → Import RocketPy flight** in the production PWA. The profile
   stays in local storage for this browser and origin. The public app has no
   Python server.
 
-Check the model, launch coordinates, elevation and weather date on Pad. The
+Check the model, launch coordinates, elevation and weather date on Setup. The
 exporter supports one flight with a body tube, nose and trapezoidal fins. It
 sets launch elevation from the environment configuration. Exported samples
 contain seconds, east/north displacement, height above launch elevation,
@@ -87,7 +85,7 @@ deployment. Its orientation is simulated.
 
 ### Follow a flight
 
-Choose the sender on **3D**. **Auto start** waits for its next burning stage
+After importing a profile, choose the sender in **Setup**. **Auto start** waits for its next burning stage
 packet. **T+0** starts the clock immediately. These controls only affect the
 display. Use **Reset model** before changing profiles or following a new flight.
 The clock continues across tabs within the app and stops on page reload.
@@ -164,13 +162,13 @@ Close any native serial app before connecting because Android allows only one
 application to own the USB interface. Open the installed PWA from Chrome rather
 than an embedded browser inside another app.
 
-The first connection must be initiated with the **Connect board** button in the connection dialog so the
+The first connection must be initiated with the **Connect board** button in **Setup** so the
 browser can show its device permission picker. iOS/Safari and Firefox do not
 provide the required USB APIs.
 
 ## Offline field use
 
-Open the production app while online and check for **App cached for offline use** on Pad. The Vite development server skips service worker registration. To test locally, run `npm run build` and `npm run preview` and open the localhost preview. Reloading restores the last logged rocket fix with its age. Re-enable phone GPS or enter your current position. Its service worker preloads the full application shell,
+Open the production app while online and check for **App cached for offline use** on Setup. The Vite development server skips service worker registration. To test locally, run `npm run build` and `npm run preview` and open the localhost preview. Reloading restores the last logged rocket fix with its age. Re-enable phone GPS or enter your current position. Its service worker preloads the full application shell,
 including the generated JavaScript, CSS, manifest, and icon. Compass, raw log,
 saved records, phone GPS, and board communication then work without internet.
 

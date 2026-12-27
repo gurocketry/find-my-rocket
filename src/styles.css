@@ -16,10 +16,9 @@
 }
 .console button:hover, .console select:hover { background:#262d37; color:white; }
 .console button:focus-visible { outline:2px solid var(--accent); }
-.console button.primary, .console button.connect { background:var(--accent); color:#161616; padding:0 16px; font-weight:650; }
-.console button.primary:hover,.console button.connect:hover { background:#ffda73; }
-.console button.danger,.mast b { color:#ff786e; }
-.console button.connected { color:#76e9bd; background:#15322d; }
+.console button.primary { background:var(--accent); color:#161616; padding:0 16px; font-weight:650; }
+.console button.primary:hover { background:#ffda73; }
+.console button.danger { color:#ff786e; }
 .console button svg { width:18px; height:18px; stroke-width:1.8; flex-shrink:0; }
 .console select { color:var(--ink); border:1px solid var(--line); background:var(--surface); }
 * { box-sizing:border-box }
@@ -63,9 +62,6 @@ button:disabled { opacity:.4; cursor:default }
 .sheet h2 { font-size:19px; margin:0; }
 
 
-.sheet .setup-card { padding:16px; }
-.sheet .setup-card h2 { font-size:16px; }
-.sheet .setup-card p { font-size:13px; }
 .editor>div { gap:8px; font-size:14px; border-bottom:1px solid var(--line); }
 .editor>div small { margin-right:auto; }
 .editor>div button { padding:0 6px; }
@@ -84,7 +80,6 @@ button:disabled { opacity:.4; cursor:default }
 .recovery { display:grid; grid-template-columns:3fr minmax(320px,2fr) }
 .geo,.map-view,.map { height:100%; min-height:0; position:relative }
 .map { background:#181e26 }
-.map .leaflet-tile-pane { filter:grayscale(1) invert(.92) brightness(.95) }
 .leaflet-bar a { color:var(--ink)!important; background:var(--panel)!important }
 .rocket-marker span,.ground-marker span,.user-marker span {
   display:grid; place-items:center; height:100%; border-radius:50%; background:var(--accent); color:black; border:2px solid black;
@@ -96,11 +91,9 @@ button:disabled { opacity:.4; cursor:default }
 
 .dialog { color:var(--ink); background:var(--surface); border:1px solid var(--line); border-radius:10px; max-width:min(96vw,440px) }
 .dialog::backdrop { background:#000a }
-.button-row,.setup-controls,.log-toolbar,.card-title,.fault-list li { display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:space-between }
-.setup-controls label,.metric span,.card-title span,.technical dt { font-size:12px; color:var(--muted) }
-.setup-controls select { margin-left:8px }
-.setup-card,.data-card,.metric { padding:14px; background:var(--panel); border-radius:8px; margin-bottom:8px }
-.setup-card h2 { margin-bottom:12px }
+.button-row,.log-toolbar,.card-title,.fault-list li { display:flex; flex-wrap:wrap; align-items:center; gap:6px; justify-content:space-between }
+.metric span,.card-title span,.technical dt { font-size:12px; color:var(--muted) }
+.data-card,.metric { padding:14px; background:var(--panel); border-radius:8px; margin-bottom:8px }
 .field-grid input { display:block; width:100%; padding:10px; margin-block:6px; font:inherit }
 .log-panel { height:65dvh; display:flex; flex-direction:column }
 .raw-log,.table-scroll { overflow:auto }
@@ -118,8 +111,6 @@ th,td { padding:6px }
   .graphics .plots:has(.plot:nth-child(5)) { grid-template-columns:repeat(3,minmax(0,1fr)) }
 }
 @media(max-width:950px) {
-  .mast button span { display:none }
-  .mast button.connect { padding:0 10px }
   .signal { font-size:10px; gap:2px; flex-direction:column }
   .plot { padding:8px 14px 0 }
   .plot h2 { font-size:14px }
@@ -178,17 +169,13 @@ th,td { padding:6px }
 }
 .mast,.controls { padding:4px 14px; border-bottom:1px solid var(--line); flex:none }
 .mast { min-height:56px }
-.mast h1 { font-size:19px; margin:0 }
 .mast>:first-child,.editor>div small { margin-right:auto }
 .mast .signal { color:var(--muted); font-size:13px }
 .console button.held,.good-text { color:#76e9bd }
-.danger-text,.mast b { color:#ff786e }
-#tools { inset:54px 12px auto auto; padding:6px; margin:0; border:1px solid var(--line); border-radius:10px; background:var(--surface) }
-#tools button { width:100%; justify-content:start; color:var(--ink) }
+.danger-text,nav b { color:#ff786e }
 .pad { overflow:auto; display:grid; grid-template-columns:1fr 1fr; width:min(100%,1050px); margin:0 auto; gap:24px; padding:2vw }
 .pad h2 { font-size:18px; font-weight:550 }
-.pad .data-card,.pad .setup-card { padding:20px }
-.pad .setup-controls label { display:flex; align-items:center }
+.pad .data-card { padding:20px }
 .pad p { color:var(--muted) }
 .pad button,.pad select { min-height:44px }
 .device-row { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--line) }
@@ -231,9 +218,9 @@ th,td { padding:6px }
   .control-end { gap:0 }
   .controls select { max-width:24vw; padding:0 4px; font-size:13px }
   .controls:has(select[aria-label="Telemetry source"]) .session { display:none }
-  .controls button,.mast button { min-height:42px; min-width:42px; padding:0 6px }
+  .controls button { min-height:42px; min-width:42px; padding:0 6px }
   .pad { grid-template-columns:1fr; padding:0 12px 20px; gap:0 }
-  .pad .data-card,.pad .setup-card { padding:12px }
+  .pad .data-card { padding:12px }
   .finder { gap:12px; padding:10px 14px }
   .instrument { gap:4px }
   .fixes button.position { padding:10px 4px; gap:8px }
@@ -253,7 +240,7 @@ th,td { padding:6px }
   .tracking .reading strong { font-size:clamp(36px,6dvh,65px) }
 }
 @media(max-width:380px) {
-  .controls:has(select[aria-label="Telemetry source"]) .phase,.mast .connect span { display:none }
+  .controls:has(select[aria-label="Telemetry source"]) .phase { display:none }
   .position-actions button { font-size:12px; gap:4px }
   .position strong { font-size:14px }
   .range strong { font-size:24px }
@@ -269,46 +256,20 @@ th,td { padding:6px }
 
 /* Recovery uses the independent compass even when the base map has no tiles. */
 .recovery-view,.model-view { display:flex; flex-direction:column; flex:1; min-height:0 }
-.recovery-options,.model-title,.model-actions,.import { display:flex; gap:8px; align-items:center; padding:6px 12px }
-.recovery-options button[aria-pressed=true],.scene button { background:var(--surface); color:var(--ink) }
-.recovery-options select { margin-left:auto }
-.recovery-body,.model-content { display:grid; flex:1; min-height:0; grid-template-columns:1fr }
+.recovery-options,.model-actions,.import { display:flex; gap:8px; align-items:center; padding:6px 12px }
+.recovery-body { display:grid; flex:1; min-height:0; grid-template-columns:1fr }
 .recovery-view[data-view=Both] .recovery-body { grid-template-columns:minmax(0,1.4fr) minmax(345px,1fr) }
 .recovery-view[data-view=Both] .finder { grid-template-columns:100%; gap:8px; padding:6px 14px }
 .recovery-view[data-view=Both] .dial { width:clamp(140px,calc(100dvh - 480px),370px) }
 .recovery-view[data-view=Both] .position { padding:9px 4px }
 .recovery-view[data-view=Both] .range strong { font-size:28px }
 .position:disabled { opacity:1; color:var(--accent); cursor:default }
-.model-content { grid-template-columns:minmax(0,1fr) minmax(285px,32%) }
-.model-title,.model-actions { border-block:1px solid var(--line); flex-wrap:wrap }
-.model-title button { margin-left:auto }
-.model-data { align-self:center; display:grid; gap:clamp(10px,3vh,32px); color:var(--muted); padding:20px; overflow:auto; max-height:100% }
-.model-data strong { display:block; color:var(--ink); font-weight:550; font-size:clamp(16px,1.7vw,26px) }
-.model-data .range { margin:0; grid-template-columns:1fr }
-.model-data .range strong { font-size:clamp(28px,3vw,52px) }
-.model-data small { line-height:1.6 }
-.model-actions { justify-content:center }
-.model-actions select { padding:0 5px }
 .import { position:relative; color:var(--accent); width:fit-content; padding-left:0; cursor:pointer }
 .import input { position:absolute; inset:0; opacity:0; width:100%; cursor:pointer }
 .import:focus-within { outline:2px solid var(--accent) }
-.scene { min-height:0; position:relative; overflow:hidden }
-.scene button { position:absolute; left:12px; top:12px }
 .orbit { position:absolute; inset:0; touch-action:none; cursor:grab }
 .orbit:active { cursor:grabbing }
 @media(max-width:740px), (orientation:portrait) {
-  .model-content { grid-template-columns:100%; grid-template-rows:minmax(155px,1fr) auto; overflow:auto }
-  .model-data { grid-template-columns:1fr 1fr; gap:8px; padding:10px 14px; font-size:13px }
-  .model-data .range { grid-template-columns:1fr 1fr; font-size:13px }
-  .model-data .range,.model-data small,.model-data>div:first-child { grid-column:1/-1 }
-  .model-data strong { font-size:14px }
-  .model-data .range strong { font-size:24px }
-  .model-data small { line-height:1.25 }
-  .model-title,.model-actions,.recovery-options { padding:4px; gap:3px; font-size:13px }
-  .model-title { padding-left:10px }
-  .model-view button,.model-view select,.recovery-options button,.recovery-options select { padding:0 6px; font-size:12px; min-height:42px; gap:4px }
-  .model-actions button.primary { padding:0 8px }
-  .recovery-options select { max-width:30vw }
   .recovery-view[data-view=Both] .recovery-body { grid-template-columns:100%; grid-template-rows:minmax(155px,1fr) auto; overflow:auto }
   .recovery-view[data-view=Both] .finder { grid-template-columns:minmax(105px,35%) 1fr; width:100%; align-items:center; padding:8px }
   .recovery-view[data-view=Both] .dial { width:100%; min-width:0 }
@@ -320,3 +281,25 @@ th,td { padding:6px }
   .recovery-view[data-view=Both] .position-actions button { font-size:12px; padding:0 2px }
   .recovery-view[data-view=Both] .position-actions svg { display:none }
 }
+summary { cursor:pointer; padding:10px 0 }
+.recovery-options { justify-content:space-between }
+.recovery-options select { padding:0; max-width:48% }
+.model-actions { flex-wrap:wrap; padding:8px 0 }
+.model-view { position:relative; background:#0d141f }
+.scene { position:relative; flex:1; overflow:hidden; background:radial-gradient(ellipse at 50% 60%,#324855,transparent 76%) }
+.scene button,.flight-readout,.landing,.scene>a { position:absolute; z-index:1 }
+.scene button { right:16px; top:16px; width:44px; height:44px; color:white; background:#101b29cf; border-radius:50% }
+.scene>a { bottom:6px; right:8px; color:#def; font-size:11px; text-shadow:0 1px 3px black }
+.orbit { isolation:isolate }
+.orbit>svg { position:absolute; background:transparent!important; pointer-events:none }
+.ground { position:absolute!important; width:768px; height:768px; transform-origin:0 0; pointer-events:none;
+  background:transparent; filter:saturate(.85) brightness(.67); mask-image:radial-gradient(ellipse,#000 24%,transparent 71%) }
+.scene[data-close=true] .ground { visibility:hidden }
+.flight-readout,.landing { left:clamp(16px,3vw,48px); text-shadow:0 1px 5px #000 }
+.flight-readout { top:clamp(16px,3vw,48px); pointer-events:none; font-size:15px }
+.flight-readout strong { font-size:clamp(38px,5vw,76px); letter-spacing:-.05em; font-weight:500 }
+.landing { bottom:30px; font-size:14px; line-height:1.6 }
+.landing[open] { background:#0d141fed; padding:0 14px 12px; border-radius:8px }
+.landing summary { font-weight:600 }
+.model-view:has(.transport) .landing { bottom:78px }
+.model-view .transport { background:#101720; height:52px }

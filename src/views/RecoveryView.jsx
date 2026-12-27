@@ -1,5 +1,4 @@
 import { useState, useEffect } from "react";
-import { Compass, Map, PanelsTopLeft } from "lucide-react";
 import { CompassView } from "./CompassView.jsx";
 import { MapView } from "./MapView.jsx";
 import { useTracker } from "../tracker/TrackerContext.jsx";
@@ -12,8 +11,9 @@ export function RecoveryView() {
   const estimate = landing ? model.estimate?.landing : null;
   return <section className="recovery-view" data-view={mode}>
     <div className="recovery-options">
-      {Object.entries({ Both: PanelsTopLeft, Compass, Map }).map(([name,Icon]) =>
-        <button key={name} aria-pressed={mode === name} onClick={() => setMode(name)}><Icon />{name}</button>)}
+      <select aria-label="Recovery layout" value={mode} onChange={e => setMode(e.target.value)}>
+        <option value="Both">Map + compass</option><option>Compass</option><option>Map</option>
+      </select>
       {model.estimate && <select aria-label="Compass target" value={estimate ? "model" : "fix"}
         onChange={e => selectLanding(e.target.value === "model")}>
         <option value="fix">Rocket fix</option><option value="model">Model landing</option>

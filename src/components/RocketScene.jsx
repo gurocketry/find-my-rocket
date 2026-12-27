@@ -1,7 +1,8 @@
 import { useEffect, useRef, useState } from "react";
+import { groundMap } from "../groundMap.js";
 import { Box, Route } from "lucide-react";
 import {
-  AmbientLight, BufferGeometry, Color, ConeGeometry, CylinderGeometry, DirectionalLight,
+  AmbientLight, BufferGeometry, ConeGeometry, CylinderGeometry, DirectionalLight,
   DoubleSide, Group, Line, LineBasicMaterial, Mesh, MeshLambertMaterial, OrthographicCamera,
   Scene, Shape, ShapeGeometry, SphereGeometry, Vector3,
 } from "three";
@@ -55,7 +56,7 @@ function makeScene(host, profile) {
   const camera = new OrthographicCamera(-1,1,1,-1,.1,1e7);
   camera.up.set(0,0,1);
   const renderer = new SVGRenderer();
-  renderer.setClearColor(new Color(0x0d141f));
+
   renderer.setPrecision(2);
   host.appendChild(renderer.domElement);
   const sun = new DirectionalLight(0xffffff, 1.15);
@@ -73,13 +74,9 @@ function makeScene(host, profile) {
     const values = track.map(v => v[axis]);
     center[axis] = (Math.min(...values) + Math.max(...values))/2;
   }
+  const width = 2*Math.max(...track.map(p => Math.hypot(p.x-center.x,p.y-center.y)));
   const grid = extent / 10;
-  for (let i=-10;i<=10;i++) {
-    for (const axis of ["x","y"]) {
-      const ends = [-10,10].map(j => new Vector3(center.x + grid*(axis==="x"?j:i), center.y + grid*(axis==="y"?j:i), 0));
-      line(terrain, ends, 0x223348);
-    }
-  }
+  const ground = groundMap(host, impact, extent);
   line(terrain,track,0x63dbce,2);
   line(terrain,track.map(v => new Vector3(v.x,v.y,0)),0x536681);
   for (const p of [new Vector3(), impact]) {
@@ -89,8 +86,8 @@ function makeScene(host, profile) {
   line(drop,[new Vector3(),new Vector3(0,0,-1)],0xffcb44);
   terrain.add(drop);
 
-  let yaw = .48, pitch = .32;
-  function draw(row, close) {
+  let yaw = Math.atan2(impact.y,impact.x) + .36, pitch = .62;
+  function draw(row, close, landing) {
     const w = host.clientWidth, h = host.clientHeight;
     if (!w || !h) return;
     const [t,x,y,z,,qw,qx,qy,qz] = row;
@@ -104,11 +101,11 @@ function makeScene(host, profile) {
     drop.position.copy(rocket.position);
     drop.scale.z = z;
     terrain.visible = !close;
-    const span = close ? length*(chute ? 2.65 : 1.7) : extent*1.36;
+    const span = close ? length*(chute ? 2.65 : 1.7) : extent*1.28;
     rocket.scale.setScalar(close ? 1 : extent*(chute ? .075 : .15)/length);
     const target = close ? rocket.position.clone() : center;
     if (close && chute) target.z += length*.52;
-    const unit = span / Math.min(w,h);
+    const unit = close ? span / Math.min(w,h) : Math.max(span/h, extent*.8/w, 1.4*width/w);
     camera.left = -w*unit/2; camera.right = -camera.left;
     camera.top = h*unit/2; camera.bottom = -camera.top;
     camera.position.set(Math.sin(yaw)*Math.cos(pitch),-Math.cos(yaw)*Math.cos(pitch),Math.sin(pitch)).multiplyScalar(span*3).add(target);
@@ -116,17 +113,19 @@ function makeScene(host, profile) {
     camera.updateProjectionMatrix();
     renderer.setSize(w,h);
     renderer.render(scene,camera);
+    if (!close) ground.draw(camera,w,h,landing);
   }
   return { draw, rotate(dx,dy) {
     yaw -= dx*.009;
-    pitch = Math.max(-.25,Math.min(1.42,pitch + dy*.009));
+    pitch = Math.max(.25,Math.min(1.42,pitch + dy*.009));
   }, dispose() {
+    ground.dispose();
     scene.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); });
     renderer.domElement.remove();
   }};
 }
 
-export function RocketScene({ profile, row }) {
+export function RocketScene({ profile, row, landing }) {
   const host = useRef(null);
   const [close,setClose] = useState(false);
   const view = useRef(null);
@@ -140,10 +139,10 @@ export function RocketScene({ profile, row }) {
   },[profile]);
   useEffect(() => {
     const scene = view.current;
-    scene.refresh = () => scene.draw(row,close);
+    scene.refresh = () => scene.draw(row,close,landing);
     scene.refresh();
-  },[profile,row,close]);
-  return <div className="scene">
+  },[profile,row,close,landing]);
+  return <div className="scene" data-close={close}>
     <div className="orbit" ref={host} role="img" aria-label="3D RocketPy trajectory. Drag to orbit."
       onPointerDown={e => { e.currentTarget.setPointerCapture(e.pointerId); drag.current = [e.clientX,e.clientY]; }}
       onLostPointerCapture={() => { drag.current = null; }}
@@ -153,6 +152,7 @@ export function RocketScene({ profile, row }) {
         drag.current = [e.clientX,e.clientY];
         view.current.refresh();
       }} />
-    <button onClick={() => setClose(!close)}>{close ? <><Route />Trajectory</> : <><Box />Rocket</>}</button>
+    <button aria-label={close ? "Show trajectory" : "Inspect rocket"} onClick={() => setClose(!close)}>{close ? <Route /> : <Box />}</button>
+    {!close && <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a>}
   </div>;
 }

@@ -13,8 +13,8 @@ test("bundled flight reaches the RocketPy impact point without GPS", () => {
   const launch = forecast(profile, run, 0);
   assert.equal(launch.current.lat, profile.lat);
   assert.equal(launch.current.lon, profile.lon);
-  assert.ok(Math.abs(launch.landing.lat + 0.00221) < .00001);
-  assert.ok(Math.abs(launch.landing.lon - 0.00059) < .00001);
+  assert.ok(Math.abs(launch.landing.lat - profile.lat + 0.00221) < .00001);
+  assert.ok(Math.abs(launch.landing.lon - profile.lon - 0.001055) < .00001);
   const end = forecast(profile, run, 1000);
   assert.equal(end.remaining, 0);
   assert.deepEqual(end.current, launch.landing);
