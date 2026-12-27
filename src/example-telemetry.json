@@ -1,0 +1,447 @@
+{
+  "version": 4,
+  "sources": {
+    "1": "Sustainer",
+    "2": "Booster"
+  },
+  "messages": {
+    "0": {
+      "type": "AccelerometerReading",
+      "fields": [
+        {
+          "name": "x_mss",
+          "label": "Acceleration X",
+          "unit": "m/s²",
+          "type": "float32"
+        },
+        {
+          "name": "y_mss",
+          "label": "Acceleration Y",
+          "unit": "m/s²",
+          "type": "float32"
+        },
+        {
+          "name": "z_mss",
+          "label": "Acceleration Z",
+          "unit": "m/s²",
+          "type": "float32"
+        },
+        {
+          "name": "temperature_c",
+          "label": "Temperature",
+          "unit": "°C",
+          "type": "float32"
+        }
+      ]
+    },
+    "1": {
+      "type": "AccelerometerStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "2": {
+      "type": "BarometerReading",
+      "fields": [
+        {
+          "name": "altitude_m",
+          "label": "Altitude",
+          "unit": "m",
+          "type": "float32"
+        },
+        {
+          "name": "temperature_c",
+          "label": "Temperature",
+          "unit": "°C",
+          "type": "float32"
+        },
+        {
+          "name": "pressure_pa",
+          "label": "Pressure",
+          "unit": "Pa",
+          "type": "float32"
+        }
+      ]
+    },
+    "3": {
+      "type": "BarometerStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "4": {
+      "type": "GasReading",
+      "fields": [
+        {
+          "name": "temperature_c",
+          "label": "Temperature",
+          "unit": "°C",
+          "type": "float32"
+        },
+        {
+          "name": "pressure_pa",
+          "label": "Pressure",
+          "unit": "Pa",
+          "type": "float32"
+        },
+        {
+          "name": "humidity_percent",
+          "label": "Humidity",
+          "unit": "%",
+          "type": "float32"
+        },
+        {
+          "name": "resistance_ohms",
+          "label": "Resistance",
+          "unit": "Ω",
+          "type": "uint32"
+        }
+      ]
+    },
+    "5": {
+      "type": "GasStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "6": {
+      "type": "GPSReading",
+      "fields": [
+        {
+          "name": "location",
+          "fields": [
+            {
+              "name": "latitude",
+              "label": "Latitude",
+              "unit": "°",
+              "type": "float64"
+            },
+            {
+              "name": "longitude",
+              "label": "Longitude",
+              "unit": "°",
+              "type": "float64"
+            },
+            {
+              "name": "altitude_m",
+              "label": "Altitude",
+              "unit": "m",
+              "type": "float64"
+            }
+          ]
+        },
+        {
+          "name": "date",
+          "fields": [
+            {
+              "name": "year",
+              "label": "year",
+              "type": "uint16"
+            },
+            {
+              "name": "month",
+              "label": "month",
+              "type": "uint8"
+            },
+            {
+              "name": "day",
+              "label": "day",
+              "type": "uint8"
+            }
+          ]
+        },
+        {
+          "name": "time",
+          "fields": [
+            {
+              "name": "hour",
+              "label": "hour",
+              "type": "uint8"
+            },
+            {
+              "name": "minute",
+              "label": "minute",
+              "type": "uint8"
+            },
+            {
+              "name": "second",
+              "label": "second",
+              "type": "uint8"
+            }
+          ]
+        }
+      ]
+    },
+    "7": {
+      "type": "GPSStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready",
+            "2": "no_fix"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "8": {
+      "type": "GyroscopeReading",
+      "fields": [
+        {
+          "name": "x_rads",
+          "label": "Angular velocity X",
+          "unit": "rad/s",
+          "type": "float32"
+        },
+        {
+          "name": "y_rads",
+          "label": "Angular velocity Y",
+          "unit": "rad/s",
+          "type": "float32"
+        },
+        {
+          "name": "z_rads",
+          "label": "Angular velocity Z",
+          "unit": "rad/s",
+          "type": "float32"
+        }
+      ]
+    },
+    "9": {
+      "type": "GyroscopeStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "10": {
+      "type": "MagnetometerReading",
+      "fields": [
+        {
+          "name": "x",
+          "label": "Magnetometer X",
+          "unit": "counts",
+          "type": "int16"
+        },
+        {
+          "name": "y",
+          "label": "Magnetometer Y",
+          "unit": "counts",
+          "type": "int16"
+        },
+        {
+          "name": "z",
+          "label": "Magnetometer Z",
+          "unit": "counts",
+          "type": "int16"
+        },
+        {
+          "name": "raw_temperature",
+          "label": "Temperature",
+          "unit": "counts",
+          "type": "int16"
+        }
+      ]
+    },
+    "11": {
+      "type": "MagnetometerStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "12": {
+      "type": "MethaneReading",
+      "fields": [
+        {
+          "name": "raw",
+          "label": "Methane",
+          "unit": "counts",
+          "type": "uint32"
+        }
+      ]
+    },
+    "13": {
+      "type": "MethaneStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "14": {
+      "type": "BarometerEstimate",
+      "fields": [
+        {
+          "name": "altitude_m",
+          "label": "Altitude",
+          "unit": "m",
+          "type": "float32"
+        },
+        {
+          "name": "vertical_velocity_mps",
+          "label": "Vertical velocity",
+          "unit": "m/s",
+          "type": "float32"
+        }
+      ]
+    },
+    "15": {
+      "type": "StateChanged",
+      "fields": [
+        {
+          "name": "state",
+          "label": "State",
+          "type": "uint8",
+          "display": "step"
+        }
+      ]
+    },
+    "16": {
+      "type": "RadioStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "17": {
+      "type": "FlashStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "18": {
+      "type": "LEDStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "19": {
+      "type": "BuzzerStatus",
+      "fields": [
+        {
+          "name": "status",
+          "label": "status",
+          "type": "uint8",
+          "values": {
+            "0": "uninitialized",
+            "1": "ready"
+          },
+          "display": "step"
+        }
+      ]
+    },
+    "20": {
+      "type": "GroundStationJoin",
+      "fields": [
+        {
+          "name": "uid",
+          "label": "ID",
+          "type": "uint32",
+          "count": 3
+        },
+        {
+          "name": "max_id",
+          "label": "max_id",
+          "type": "uint8"
+        }
+      ]
+    },
+    "21": {
+      "type": "GroundStationAssignment",
+      "fields": [
+        {
+          "name": "uid",
+          "label": "ID",
+          "type": "uint32",
+          "count": 3
+        },
+        {
+          "name": "assigned_id",
+          "label": "assigned_id",
+          "type": "uint8"
+        }
+      ]
+    }
+  }
+}

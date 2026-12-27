@@ -1,3 +1,4 @@
+import { decodeRow } from "./registry.js";
 const EARTH_RADIUS_M = 6_371_000;
 const GRAVITY_M_S2 = 9.80665;
 
@@ -59,6 +60,39 @@ export function clockSeconds(value) {
 }
 
 export function parsePackets(raw) {
+  if (!raw.includes(",") && raw.trim()) {
+    const packet = decodeRow(raw.trim());
+    return packet ? { packets: [packet], rejected: [] } : { packets: [], rejected: [raw.trim()] };
+  }
+  if (raw.trim().startsWith("@mesh,")) {
+    const fields = raw.trim().split(",");
+    const sender = Number(fields[1]);
+    const sequence = Number(fields[2]);
+    const kind = fields[3];
+    const expected = { gps: 9, baro: 8, state: 7, ground: 9, assignment: 7 }[kind];
+    const values = fields.slice(4).map(Number);
+    let packet = null;
+    if (fields.length === expected && fields.slice(1).every((field) => field.trim() !== "") &&
+        Number.isInteger(sender) && sender >= 0 && sender <= 15 &&
+        Number.isInteger(sequence) && sequence >= 0 && sequence <= 65535 &&
+        values.every(Number.isFinite)) {
+      const common = { kind, sender, sequence, timestamp: null, raw: raw.trim(),
+        rssi: values.at(-2), snr: values.at(-1), flags: null, sats: null };
+      if (kind === "gps" || kind === "ground") {
+        const [lat, lon, alt] = values;
+        if (lat >= -90 && lat <= 90 && lon >= -180 && lon <= 180)
+          packet = { ...common, lat, lon, alt };
+      } else if (kind === "baro") {
+        packet = { ...common, baroAltitude: values[0], verticalVelocity: values[1] };
+      } else if (kind === "assignment" && sender === 1 &&
+                 Number.isInteger(values[0]) && values[0] >= 2 && values[0] <= 15) {
+        packet = { ...common, assignedId: values[0] };
+      } else if (kind === "state" && STAGES.has(values[0])) {
+        packet = { ...common, stage: values[0] };
+      }
+    }
+    return packet ? { packets: [packet], rejected: [] } : { packets: [], rejected: [raw.trim()] };
+  }
   const meshMatch = raw.trim().match(MESH_PACKET_RE);
   if (meshMatch) {
     const [, timestamp, oldSender, oldSequence, newSender, newSequence, flightMarker, payloadText] = meshMatch;
@@ -179,10 +213,12 @@ export class MeshNetwork {
       lastSeen: null,
       position: null,
     };
-    node.kind = packet.kind;
+    if (packet.kind !== "sensor") node.kind = packet.kind === "ground" || packet.kind === "assignment" ? "ground" : "flight";
     node.packets += 1;
     let duplicate = false;
-    if (node.lastSequence === null) {
+    if (packet.sequence == null) {
+      node.uniquePackets += 1;
+    } else if (node.lastSequence === null) {
       node.uniquePackets += 1;
       node.lastSequence = packet.sequence;
     } else {
@@ -197,11 +233,26 @@ export class MeshNetwork {
       }
     }
     node.lastSeen = receivedAt.toISOString();
-    if (packet.lat !== 0 || packet.lon !== 0) {
+    if (!duplicate && packet.kind === "assignment") {
+      const assigned = this.nodes.get(packet.assignedId);
+      if (assigned) assigned.lastSequence = null;
+    }
+    if (!duplicate && packet.kind === "state") node.stage = packet.stage;
+    if (!duplicate && packet.kind === "baro") node.baro = { altitude: packet.baroAltitude, velocity: packet.verticalVelocity };
+    if (!duplicate && packet.kind === "gps") {
+      node.gps = { lat: packet.lat, lon: packet.lon, alt: packet.alt };
+      node.lastFix = packet.lat || packet.lon ? receivedAt.getTime() : null;
+    }
+    if (!duplicate && packet.lat !== undefined && (packet.lat !== 0 || packet.lon !== 0)) {
       node.position = { lat: packet.lat, lon: packet.lon, alt: packet.alt };
     }
     this.nodes.set(packet.sender, node);
-    return { node, duplicate };
+    const flight = !duplicate && node.gps && (packet.kind === "gps" || packet.kind === "state")
+      ? { kind: "flight", sender: packet.sender, sequence: packet.sequence,
+        timestamp: packet.timestamp, stage: node.stage ?? 255, flags: null,
+        ...node.gps, ...(packet.data ? { structId: packet.structId } : {}), rssi: packet.rssi, sats: null, raw: packet.raw }
+      : null;
+    return { node, duplicate, flight };
   }
 
   updateHealth(health) {
@@ -239,7 +290,7 @@ export class PacketFramer {
   }
 }
 
-function offsetLocation(lat, lon, northM, eastM) {
+export function offsetLocation(lat, lon, northM, eastM) {
   return {
     lat: lat + (northM / EARTH_RADIUS_M) * (180 / Math.PI),
     lon: lon + (eastM / (EARTH_RADIUS_M * Math.cos(lat * Math.PI / 180))) * (180 / Math.PI),

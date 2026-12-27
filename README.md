@@ -19,17 +19,88 @@ reusable interface pieces in `src/components`, and the telemetry application
 state and actions in `src/tracker`. The protocol, transport, storage, and audio
 modules remain framework-independent and retain their Node test coverage.
 
-On phones with orientation support, the tracker has Telemetry (map and recovery compass), Data (live
-height and vertical-velocity plots with peak readings and apogee), Device
-(faults and mesh status), and full-height Log pages. Without orientation support,
-Telemetry uses the whole area for the map. A status toolbar stays visible on
-every page. Desktop shows the map, Data, Device, and Log in one dashboard.
-The receiver connection dialog opens on the first visit, can be dismissed to
-explore the tracker, and reopens from the station icon in the toolbar.
+## Flight displays
+
+Use the bottom navigation on phones or the side rail on laptops.
+
+- **Pad** shows receiver settings, your position, the last rocket fix and device reports.
+- **Flight** starts in Tracking with altitude and vertical velocity. Wide screens also show the map. Pick a graph layout from the top left.
+- **3D** shows the RocketPy trajectory, modelled rocket and estimated landing.
+- **Recovery** combines the map and compass. Choose **Compass** for tile-free navigation or **Map** for the full track. Tap either position to enter coordinates. The dial stays north-up unless the phone reports an absolute heading.
+
+### Flight layouts
+
+- **Action** opens with altitude, vertical velocity, X acceleration and X angular velocity. GPS readings provide a fallback when barometer estimates are absent.
+- **Readouts** displays large values for viewing from a distance. Expand a reading to see its history.
+- **Motion** pairs acceleration and angular velocity for the X, Y and Z axes.
+- **Recovery** combines the map with GPS altitude and vertical velocity.
+- **Sensors** automatically adds fields from the selected sender as they arrive. Save a layout to pin specific fields or choose **Auto-detect** to resume discovery.
+
+Use the sliders button (**Edit graphs**) to search, add, remove and reorder registry fields. Each
+graph preset remembers its layout on this browser. Expand any plot for detail, or use
+focus mode to hide navigation. Hover or drag across a plot to read all traces
+at the same time. Pausing live graphs holds a snapshot while logging and map
+updates continue. Changing sender or preset resumes the graphs.
+
+With the receiver disconnected and no current data, choose **Replay Astra** in Flight to review the first minute of
+the Astra recording. Play or scrub it to try the displays. Connect a receiver
+or choose **Exit replay** to stay in live mode. The replay never enters the
+recovery map, device statuses or saved log. Regenerate the 10 Hz preview with
+`node scripts/recording.mjs` from the repository root.
 
 Use the HTTPS URL when opening the app from another device. `localhost` is also
 treated as secure during desktop development, but an Android phone accessing a
 LAN IP requires HTTPS.
+
+## RocketPy
+
+The example is a synthetic single-stage flight. Open **3D → Preview** to scrub
+through it without feeding the recovery compass. Drag the scene to orbit, use
+**Rocket** for a close-up or **Map** for the ground track.
+
+### Prepare a flight
+
+Place a trusted GUR RocketPy checkout alongside this repository. The exporter
+uses its environment, rocket builder and flight runner. It only reads the
+sibling checkout. Install uv with Python 3.12 available and run one of these
+commands from this repository.
+
+- `npm run dev:rocketpy` enables a loopback-only development server. Open its
+  127.0.0.1 URL and choose **Pad → Run latest Mission Control setup**. This runs
+  one new simulation from the inputs prepared by Mission Control under
+  `simulations/.runs/latest/config`. The first run needs network access for
+  Python dependencies.
+- `npm run simulate -- --latest` writes the same result to
+  `rocketpy-flight.json`. Omit `--latest` to use `simulations/config`. Use
+  `--simulations PATH` for another checkout. Transfer the file to a field device
+  and select **Pad → Import RocketPy flight** in the production PWA. The profile
+  stays in local storage for this browser and origin. The public app has no
+  Python server.
+
+Check the model, launch coordinates, elevation and weather date on Pad. The
+exporter supports one flight with a body tube, nose and trapezoidal fins. It
+sets launch elevation from the environment configuration. Exported samples
+contain seconds, east/north displacement, height above launch elevation,
+vertical velocity and the RocketPy attitude quaternion. The scene exaggerates
+vehicle size in trajectory view and illustrates a suspended rocket after
+deployment. Its orientation is simulated.
+
+### Follow a flight
+
+Choose the sender on **3D**. **Auto start** waits for its next burning stage
+packet. **T+0** starts the clock immediately. These controls only affect the
+display. Use **Reset model** before changing profiles or following a new flight.
+The clock continues across tabs within the app and stops on page reload.
+
+Without GPS the app interpolates the nominal trajectory from the configured
+launch site. Barometer estimates must be pad-relative in metres. A matching
+sample on the same leg within 10 seconds and 30 metres can adjust the model
+clock. A fresh GPS packet from the selected vehicle translates the remaining
+ground track to that fix. The estimated landing is the translated end of the
+single simulation at launch elevation. The browser does not rerun the solver
+or account for changing winds, different terrain elevations or deployment
+failures. Use the estimate as a search aid. It never replaces a measured fix.
+In **Recovery** explicitly select **Model landing** to point the compass at it.
 
 ## Board connection
 
@@ -45,9 +116,37 @@ After the user enables phone location, each new fix is sent to the connected
 ground station as `latitude longitude\n`. If location was enabled before the
 board connected, the latest fix is sent immediately after connection.
 
-The current serial format identifies every mesh source and sequence number. Flight
+## Platform-GUR telemetry
+
+Send one whitespace-separated decimal row per line in the form
+`sender structId field1 field2 ...`. For example, these rows report acceleration
+and temperature, a GPS fix, and a barometer estimate.
+
+    1 0 0.1 -0.2 9.81 22.5
+    1 6 55.87 -4.29 125.2 2026 12 23 14 30 05
+    2 14 124.6 -3.2
+
+Use declaration order, expanding nested fields depth-first and arrays in index
+order. Live graphs use browser receipt time and keep up to 600 samples per
+sender and struct, so high-rate channels can cover less than the selected
+window. The raw log retains the original lines. These rows have no sequence or radio metrics.
+
+The public build uses an example version 4 registry. A local `src/telemetry.json` takes precedence at build time and is ignored by Git. Do not publish the local build if the replacement data is private. To refresh it from a sibling checkout
+when firmware changes, run these commands from the app root.
+
+    (cd ../platform-gur && pio run -e telemetry -t exec)
+    cp ../platform-gur/build/telemetry.json src/telemetry.json
+    npm test && npm run build
+
+GPS senders listed in the registry's sources are flight computers. Other GPS
+senders are ground stations. The first flight computer with a nonzero fix drives
+recovery tracking until reset. Flight stage names follow the Astra state order.
+
+## Legacy receivers
+
+The legacy serial format identifies every mesh source and sequence number. Flight
 packets look like `[0-42] [flight] state, flags, latitude, longitude, altitude`;
-ground station pings look like `[3-7] latitude, longitude, altitude`. The Mesh tab combines
+ground station pings look like `[3-7] latitude, longitude, altitude`. The Device panel combines
 these packet records with the periodic positional `[health]rssi, avg_rssi, snr, ...`
 CSV line to show radio, relay, queue,
 duplicate, sequence-gap, and per-node delivery information. Other ground stations
@@ -71,12 +170,11 @@ provide the required USB APIs.
 
 ## Offline field use
 
-Install the PWA while a reliable connection is available and wait for the first
-page load to complete. Its service worker preloads the full application shell,
+Open the production app while online and check for **App cached for offline use** on Pad. The Vite development server skips service worker registration. To test locally, run `npm run build` and `npm run preview` and open the localhost preview. Reloading restores the last logged rocket fix with its age. Re-enable phone GPS or enter your current position. Its service worker preloads the full application shell,
 including the generated JavaScript, CSS, manifest, and icon. Compass, raw log,
 saved records, phone GPS, and board communication then work without internet.
 
 Map tiles are cached only after they have been viewed. Before leaving coverage,
 open and pan/zoom around the expected recovery area at the zoom levels you will
-need. Unvisited map areas may be blank offline; use the Compass tab when that
+need. Unvisited map areas may be blank offline; use Recovery → Compass when that
 happens.
