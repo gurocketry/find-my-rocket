@@ -51,6 +51,36 @@ test("keeps compatibility with the preceding sender(sequence) packet format", ()
   );
 });
 
+test("assembles observer mesh events into flight telemetry", () => {
+  const mesh = new MeshNetwork();
+  const state = parsePackets("@mesh,0,10,state,2,-71,8").packets[0];
+  const gps = parsePackets("@mesh,0,11,gps,55.870758,-4.286921,120.50,-72,8").packets[0];
+  const baro = parsePackets("@mesh,0,12,baro,123.50,-2.25,-73,7").packets[0];
+  const ground = parsePackets("@mesh,2,4,ground,55.871000,-4.287000,48.25,-60,9").packets[0];
+  assert.equal(mesh.observe(state).flight, null);
+  assert.deepEqual(mesh.observe(gps).flight, {
+    kind: "flight", sender: 0, sequence: 11, timestamp: null, stage: 2,
+    flags: null, lat: 55.870758, lon: -4.286921, alt: 120.5,
+    rssi: -72, sats: null, raw: gps.raw,
+  });
+  const baroObservation = mesh.observe(baro);
+  assert.equal(baroObservation.node.baro.velocity, -2.25);
+  assert.equal(baroObservation.flight, null);
+  assert.equal(mesh.observe(baro).duplicate, true);
+  assert.equal(mesh.observe(ground).node.kind, "ground");
+  assert.equal(parsePackets("@mesh,0,13,state,99,-71,8").rejected.length, 1);
+});
+
+test("accepts a station sequence restart after the host reassigns its ID", () => {
+  const mesh = new MeshNetwork();
+  mesh.observe(parsePackets("@mesh,2,300,ground,55,-4,40,-70,8").packets[0]);
+  const assignment = parsePackets("@mesh,1,10,assignment,2,-68,9").packets[0];
+  assert.equal(assignment.assignedId, 2);
+  mesh.observe(assignment);
+  const restarted = mesh.observe(parsePackets("@mesh,2,0,ground,55,-4,40,-70,8").packets[0]);
+  assert.equal(restarted.duplicate, false);
+});
+
 test("decodes current Astra packed device faults in registry order", () => {
   const statuses = decodeFaults("11321142");
   assert.deepEqual(statuses.map(({ name, status }) => [name, status]), [

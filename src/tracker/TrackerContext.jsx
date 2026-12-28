@@ -1,3 +1,6 @@
+import { useFlightModel } from "./useFlightModel.js";
+import { absoluteHeading } from "../recovery.js";
+import { appendSample, deviceStatuses } from "../registry.js";
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { AudioCues, enteredLanded } from "../audio.js";
 import { SerialConnection, formatLocation, transportSupport } from "../serial.js";
@@ -8,6 +11,8 @@ const TrackerContext = createContext(null);
 const initialStatus = { connected: false, detail: "Preparing tracker…", mode: null };
 
 export function TrackerProvider({ children }) {
+  const model = useFlightModel();
+  const { observe, stop } = model;
   const engine = useRef({ track: new FlightTrack(), mesh: new MeshNetwork(), framer: new PacketFramer(), trackedNode: null });
   const connection = useRef(null);
   const audio = useRef(new AudioCues());
@@ -15,6 +20,9 @@ export function TrackerProvider({ children }) {
   const userLocationRef = useRef(null);
   const storeQueue = useRef(Promise.resolve());
   const [status, setStatus] = useState(initialStatus);
+  const [streams, setStreams] = useState({});
+  const [lastFix, setLastFix] = useState(null);
+  const [manualTarget, setManualTarget] = useState(null);
   const [point, setPoint] = useState(null);
   const [trackPoints, setTrackPoints] = useState([]);
   const [prediction, setPrediction] = useState([]);
@@ -57,8 +65,10 @@ export function TrackerProvider({ children }) {
 
   const accept = useCallback(async (packet) => {
     const receivedAt = new Date();
+    if (packet.data) setStreams((current) => appendSample(current, packet));
     audio.current.meow();
     const observation = engine.current.mesh.observe(packet, receivedAt);
+    if (!observation?.duplicate) observe(packet, receivedAt.getTime() / 1000);
     setLastPacketAt(receivedAt.toISOString());
     refreshMesh();
     if (packet.kind === "ground") {
@@ -72,17 +82,29 @@ export function TrackerProvider({ children }) {
       await storeRecord({ record: "mesh", transport: connection.current?.mode, receivedAt: receivedAt.toISOString(), packet }).catch(() => {});
       return;
     }
+    const flightPacket = observation?.flight ?? (packet.kind === "flight" ? packet : null);
+    if (!flightPacket || (flightPacket.lat === 0 && flightPacket.lon === 0)) {
+      await storeRecord({ record: "mesh", transport: connection.current?.mode, receivedAt: receivedAt.toISOString(), packet }).catch(() => {});
+      return;
+    }
     if (packet.sender !== null && engine.current.trackedNode === null) engine.current.trackedNode = packet.sender;
     const previousStage = engine.current.track.points.at(-1)?.stage;
-    const nextPoint = engine.current.track.add(packet, receivedAt);
+    const nextPoint = engine.current.track.add(flightPacket, receivedAt);
     if (enteredLanded(previousStage, nextPoint.stage)) audio.current.boing();
+    if (packet.kind === "gps" || packet.kind === "flight") {
+      setLastFix(nextPoint);
+      setManualTarget(null);
+    } else {
+      // A stage update reuses the previous coordinates.
+      nextPoint.reusedPosition = true;
+    }
     setPoint(nextPoint);
     setTrackPoints([...engine.current.track.points]);
     setPrediction(engine.current.track.prediction());
     await storeRecord({ record: "telemetry", transport: connection.current?.mode, point: nextPoint }).catch((error) => {
       setStatus((current) => ({ ...current, detail: `Telemetry active; local log failed: ${error.message}` }));
     });
-  }, [refreshMesh]);
+  }, [refreshMesh, observe]);
 
   const processText = useCallback(async (text) => {
     const framed = engine.current.framer.push(text);
@@ -107,7 +129,12 @@ export function TrackerProvider({ children }) {
       await audio.current.enable();
       const next = new SerialConnection(baudRate);
       connection.current = next;
-      next.addEventListener("data", (event) => processText(event.detail));
+      let pending = Promise.resolve();
+      next.addEventListener("data", ({ detail }) => {
+        pending = pending.then(() => processText(detail)).catch((error) => {
+          setStatus((current) => ({ ...current, detail: error.message }));
+        });
+      });
       next.addEventListener("recoverable-error", (event) => {
         reject(String(event.detail), "Serial read recovered");
         setStatus((current) => ({ ...current, detail: "Serial packet error recovered; listening for the next packet." }));
@@ -149,23 +176,39 @@ export function TrackerProvider({ children }) {
     try {
       if (typeof DeviceOrientationEvent === "undefined") throw new Error("This device does not expose a compass.");
       if (typeof DeviceOrientationEvent.requestPermission === "function" && await DeviceOrientationEvent.requestPermission() !== "granted") throw new Error("Compass permission was not granted.");
-      const update = (event) => {
-        const next = Number.isFinite(event.webkitCompassHeading) ? event.webkitCompassHeading : Number.isFinite(event.alpha) ? (360 - event.alpha + 360) % 360 : null;
-        if (next !== null) setHeading(next);
-      };
-      window.addEventListener("deviceorientationabsolute", update, true);
-      window.addEventListener("deviceorientation", update, true);
       setCompassEnabled(true);
     } catch (error) { setStatus((current) => ({ ...current, detail: error.message })); }
   }, []);
 
+  useEffect(() => {
+    if (!compassEnabled) return;
+    let expiry;
+    const update = event => {
+      const next = absoluteHeading(event, screen.orientation?.angle ?? window.orientation ?? 0);
+      if (next == null) return;
+      setHeading(Math.round(next) % 360);
+      clearTimeout(expiry);
+      expiry = setTimeout(() => setHeading(null), 5000);
+    };
+    window.addEventListener("deviceorientationabsolute", update);
+    window.addEventListener("deviceorientation", update);
+    return () => {
+      clearTimeout(expiry);
+      window.removeEventListener("deviceorientationabsolute", update);
+      window.removeEventListener("deviceorientation", update);
+    };
+  }, [compassEnabled]);
+
   const reset = useCallback(async () => {
     await storeQueue.current; await clearRecords();
+    stop();
     engine.current = { track: new FlightTrack(), mesh: new MeshNetwork(), framer: new PacketFramer(), trackedNode: null };
+    setLastFix(null); setManualTarget(null);
+    setStreams({});
     setPoint(null); setTrackPoints([]); setPrediction([]); setGroundStations([]); setMesh({ nodes: [], health: null });
     setRawLines([]); setRejectedCount(0); setLastPacketAt(null);
     setStatus((current) => ({ ...current, detail: current.connected ? "Telemetry cleared. Waiting for the next packet." : "Telemetry cleared. Connect the ground station to start a new log." }));
-  }, []);
+  }, [stop]);
 
   useEffect(() => {
     const support = transportSupport();
@@ -175,14 +218,19 @@ export function TrackerProvider({ children }) {
     loadRecords().then((records) => {
       setRawLines(records.filter((record) => record.record === "raw").slice(-5000).map((record) => record.raw));
       setRejectedCount(records.filter((record) => record.record === "rejected").length);
-      setLastPacketAt(records.filter((record) => record.record === "telemetry").at(-1)?.point?.receivedAt || null);
+      const saved = records.findLast(r => r.record === "telemetry" && r.point && !r.point.reusedPosition);
+      if (saved) setLastFix(current => current ?? { ...saved.point, saved: true });
     }).catch(() => {});
     const interval = setInterval(() => { refreshMesh(); shareLocation(); }, 10000);
     return () => { clearInterval(interval); if (locationWatch.current !== null) navigator.geolocation?.clearWatch(locationWatch.current); connection.current?.disconnect(); };
   }, [refreshMesh, shareLocation]);
 
-  const faults = useMemo(() => point ? decodeFaults(point.flags, { legacy: point.faultEncoding === "uint32" }).filter((item) => item.fault) : [], [point]);
-  const value = { status, transportAvailable, point, trackPoints, prediction, groundStations, mesh, rawLines, rejectedCount, lastPacketAt, userLocation, heading, baudRate, locating, compassEnabled, faults, velocity: engine.current.track.velocity, toggleConnection, setBaudRate, useDeviceLocation, useManualLocation, enableCompass, reset, exportRawLog: async () => { await storeQueue.current; await exportRawLog(); } };
+  const devices = useMemo(() => [
+    ...deviceStatuses(streams),
+    ...decodeFaults(point?.flags, { legacy: point?.faultEncoding === "uint32" }),
+  ], [streams, point]);
+  const faults = devices.filter((item) => item.fault);
+  const value = { model, target: manualTarget ?? lastFix, setManualTarget, streams, devices, status, transportAvailable, point, trackPoints, prediction, groundStations, mesh, rawLines, rejectedCount, lastPacketAt, userLocation, heading, baudRate, locating, compassEnabled, faults, velocity: engine.current.track.velocity, toggleConnection, setBaudRate, useDeviceLocation, useManualLocation, enableCompass, reset, exportRawLog: async () => { await storeQueue.current; await exportRawLog(); } };
   return <TrackerContext.Provider value={value}>{children}</TrackerContext.Provider>;
 }
 

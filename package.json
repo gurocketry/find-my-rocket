@@ -7,12 +7,17 @@
     "dev": "vite --host 0.0.0.0",
     "build": "vite build",
     "preview": "vite preview --host 0.0.0.0",
-    "test": "node --test"
+    "test": "node --test",
+    "simulate": "uv run scripts/simulate.py",
+    "dev:rocketpy": "vite --mode rocketpy --host 127.0.0.1"
   },
   "dependencies": {
+    "@fontsource-variable/ibm-plex-sans": "^6.0.0",
     "leaflet": "^1.9.4",
+    "lucide-react": "^1.96.0",
     "react": "^19.1.1",
     "react-dom": "^19.1.1",
+    "three": "^0.188.0",
     "web-serial-polyfill": "^1.0.15"
   },
   "devDependencies": {
