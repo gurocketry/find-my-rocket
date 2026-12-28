@@ -19,6 +19,8 @@ export function MapView({ compact = false }) {
     addTiles(map);
     mapState.current = { map, rocket: L.marker(centre, { icon: icon("rocket-marker", "<span>▲</span>", 36), zIndexOffset: 1000 }), user: L.marker(centre, { icon: icon("user-marker", "<span></span>", 22) }), accuracy: L.circle(centre, { radius: 1, color: "#276c43", fillOpacity: .12, weight: 1 }), flown: L.polyline([], { color: "#65dfd4", weight: 4 }).addTo(map), predicted: L.polyline([], { color: "#d8a900", weight: 3, dashArray: "8 10" }).addTo(map), grounds: new Map(), centered: false };
     const state = mapState.current;
+    state.spread = L.circle(centre, { color:"#ff9778", weight:1, dashArray:"4 4", fillOpacity:.15 })
+      .bindTooltip("Recent landing forecast spread");
     state.modelLine = L.polyline([], { color:"#b8a2ff", weight:3, dashArray:"6 6" }).addTo(map);
     state.estimate = L.circleMarker(centre, { color:"#b8a2ff", radius:6, fillOpacity:1 })
       .bindTooltip("Model position");
@@ -47,6 +49,9 @@ export function MapView({ compact = false }) {
   }, [point, trackPoints, prediction, groundStations, userLocation, model.run]);
   useEffect(() => {
     const state = mapState.current;
+    if (estimate && model.run?.spread > 0 && !model.run.landed) {
+      state.spread.setLatLng(estimate.landing).setRadius(model.run.spread).addTo(state.map);
+    } else state.spread.remove();
     state.modelLine.setLatLngs(estimate?.path ?? []);
     if (!estimate) {
       state.estimate.remove();

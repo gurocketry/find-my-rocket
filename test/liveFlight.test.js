@@ -40,3 +40,16 @@ test("burn retains the worker and landing freezes telemetry updates", () => {
   assert.equal(observeLive(run,pressure,161),run);
   assert.equal(forecast(profile,run,70).landing.lat,gps(30,0).lat);
 });
+
+test("recent spread and provenance are tied to successful solver inputs", () => {
+  let run = start();
+  for (const [t,x] of [[15,0],[16,80],[17,50]]) {
+    run = observeLive(run,pressure,100+t);
+    const samples = [[t,0,0,530,-9],[80,x,0,12,-8]];
+    run = { ...run, ...applySolution(run,{samples,ground:12},t) };
+  }
+  assert.equal(run.spread,50);
+  assert.equal(run.inputs.horizontal,"Model");
+  assert.equal(run.inputs.altitude,"Barometer");
+  assert.equal(run.solution.ground,12);
+});

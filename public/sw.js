@@ -1,4 +1,4 @@
-const CACHE = "gur-tracker-react-v8";
+const CACHE = "gur-tracker-react-v9";
 
 async function cacheAppShell() {
   const cache = await caches.open(CACHE);

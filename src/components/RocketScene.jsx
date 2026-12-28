@@ -98,6 +98,7 @@ function makeScene(host, profile) {
     past.material.color.set(0xffcb44);
     past.material.linewidth = 2;
     impact.copy(path.at(-1));
+    impact.z = 0;
     marker.position.copy(impact);
     for (const p of [...trail,...path]) {
       width = Math.max(width,2*Math.hypot(p.x-center.x,p.y-center.y));

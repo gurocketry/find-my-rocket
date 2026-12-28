@@ -7,3 +7,4 @@ node_modules/
 dist/
 /rocketpy-flight.json
 /src/telemetry.json
+/terrain/

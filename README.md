@@ -121,6 +121,39 @@ updates. Treat touchdown as a search estimate, including at apogee. Use the
 last measured fix independently. Static builds and imported files use the
 nominal mode below.
 
+### Recovery evidence and replay
+
+Expand the landing time in Flight to see the inputs used by the last solve.
+The shaded circle in Recovery begins after three solutions. Its radius is
+the greatest distance from the newest touchdown to any of the last ten
+predictions. A consistent bias can leave every prediction outside the true
+landing area. This circle measures recent variation, with no probability
+or guarantee of coverage.
+
+For offline terrain correction, put uncompressed 1201 or 3601 pixel SRTM
+HGT tiles such as `N55W005.hgt` under `terrain/` before preparing the worker.
+The worker intersects descending samples with terrain relative to the pad.
+Below pad level it can extend approximately steady terminal drift for up
+to 30 seconds. Missing tiles, voids and unresolved intersections fall back
+to level ground. This corrects the endpoint only. The map stays flat and
+the solver keeps the original deployment assumptions.
+
+Run `node scripts/replay-flight.js` to audit the bundled Astra CSV. For a
+single flight with matching Mission Control inputs, run
+`node scripts/replay-flight.js flight.csv "Vehicle name" LAT LON` from a
+shell with uv. Supply the actual landing coordinates in decimal degrees
+or omit both to use the first landed GPS fix with at least five decimal
+places. The example Astra log has coarse positions and requires an external
+reference. Verify vehicle, site and weather for the recorded flight.
+
+The replay reads microsecond timestamps, ignores coarse GPS fixes and
+scores four snapshots using only observations received by each cutoff.
+It uses the descent event as an apogee proxy. The report gives horizontal
+error in metres and predicted minus recorded landing time in seconds.
+A synthetic replay checks integration only. Run the terrain tests with
+`python3 -m unittest discover -s test -p '*_test.py'`.
+
+
 ### Nominal playback and corrections
 
 

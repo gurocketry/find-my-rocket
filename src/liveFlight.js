@@ -50,9 +50,23 @@ export function solverState(run) {
 
 export function applySolution(run, result, t) {
   const rows = result.samples;
-  if (!rows?.length || Math.abs(rows[0][0]-t) > .001 || Math.abs(rows.at(-1)[3]) > 1) throw Error("Incomplete forecast");
+  if (!rows?.length || Math.abs(rows[0][0]-t) > .001 || Math.abs(rows.at(-1)[3] - (result.ground ?? 0)) > 1) throw Error("Incomplete forecast");
   const history = [...(run.history ?? []), rows[0]];
   const apex = rows.find(row => row[4] <= 0)?.[0] ?? t;
   const solution = { ...run.profile, ...result, apogee:Math.min(apex,run.apex ?? Infinity) };
-  return { history, solution, solved:t, failed:false, apex:rows[0][4] <= 0 ? solution.apogee : undefined };
+  const impacts = [...(run.impacts ?? []), rows.at(-1)].slice(-10);
+  const [,x,y] = impacts.at(-1);
+  const spread = impacts.length < 3 ? null : Math.max(...impacts.map(r => Math.hypot(r[1]-x,r[2]-y)));
+  return { impacts, spread, inputs:observationSource(run), history, solution, solved:t, failed:false, apex:rows[0][4] <= 0 ? solution.apogee : undefined };
+}
+
+export function observationSource(run) {
+  const t = run.observed;
+  const gps = t-run.fix?.t < 3;
+  const baro = t-run.pressure?.t < 1;
+  return {
+    horizontal:gps ? t === run.fix.t ? "GPS" : "Extrapolated GPS" : "Model",
+    altitude:baro ? t === run.pressure.t ? "Barometer" : "Extrapolated barometer" : "GPS",
+    velocity:baro ? "Barometer estimate" : t-run.velocity?.t < 3 ? "GPS differences" : "Model",
+  };
 }

@@ -76,6 +76,7 @@ import math
 import traceback
 from rocketpy import Flight
 from rocketpy.rocket.parachute import Parachute
+from terrain import adjust
 
 
 def predict(obs):
@@ -101,7 +102,9 @@ def predict(obs):
                     initial_solution=state, max_time=t+1200, max_time_step=0.25)
     if not result.impact_state.size:
         raise ValueError("No impact")
-    return {"samples": samples_for(result),
+    rows = samples_for(result)
+    corrected = adjust(rows, profile, root / "terrain") if len(rows) > 1 else None
+    return {"samples": corrected or rows, "ground": corrected[-1][3] if corrected else None,
             "deploy": min((time + chute.lag for time, chute in result.parachute_events), default=None)}
 
 

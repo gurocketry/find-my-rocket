@@ -76,13 +76,21 @@ export function ModelView() {
     <RocketScene profile={profile} solution={run?.solution} history={run?.history} row={row} landing={landing} />
     <div className="flight-readout">
       <span className="badge">{run?.armed ? "Waiting for burn" : run?.landed ? "Landed" : estimate ? "Estimate" : "Simulation"} · {phase}</span>
-      <div><strong>{Math.round(alt)}</strong> m AGL　{!run?.landed && vz.toFixed(1) + " m/s"}</div>
+      <div><strong>{Math.round(alt)}</strong> m above pad　{!run?.landed && vz.toFixed(1) + " m/s"}</div>
       {run && <small>T+{(run.landedAt ?? t).toFixed(1)} s · {model.source}{!run.landed && run.worker && !run.fix ? " · No GPS" : !run.landed && run.fix && " · GPS " + Math.max(0, Math.floor(model.elapsed-run.fix.t)) + " s ago"}</small>}
     </div>
     <details className="landing">
       <summary>{remaining ? "Landing in " + Math.ceil(remaining) + " s" : "Landing position"}</summary>
       <div>Landing　{coordinates(landing)}</div>
       <div>Current　{coordinates(current)}</div>
+      {run?.inputs && <>
+        <div>Last solve · {run.solved.toFixed(1)} s after launch</div>
+        <div>Position · {run.inputs.horizontal}</div>
+        <div>Height · {run.inputs.altitude}</div>
+        <div>Vertical speed · {run.inputs.velocity}</div>
+        {run.spread != null && <div>Last {run.impacts.length} predictions · {Math.ceil(run.spread)} m spread</div>}
+      </>}
+      <div>{path.ground == null ? "Assumes level ground" : "Terrain · " + Math.round(path.ground) + " m relative to pad"}</div>
       <small>{profile.name} · {profile.site}</small>
     </details>
     {!run && <ReplayBar duration={duration} cursor={elapsed} playhead={elapsed} seek={seek} />}
